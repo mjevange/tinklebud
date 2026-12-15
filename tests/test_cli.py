@@ -1,0 +1,71 @@
+import contextlib
+import io
+import tempfile
+import unittest
+from pathlib import Path
+
+from tinklebud.cli import main
+from tinklebud.profile import Profile
+from tinklebud.settings_map import SettingsMap
+from tests.fixtures import make_profile
+
+MAP = SettingsMap.bundled()
+
+
+def run(*argv):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+        code = main([str(a) for a in argv])
+    return code, out.getvalue()
+
+
+class CliTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        p = make_profile()
+        MAP.get("hdmi-output.hdr").encode(p.body, "HDR10 [8-bit]")
+        self.src = self.dir / "src.rt6"
+        self.src.write_bytes(p.to_bytes())
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_set_writes_only_the_setting_and_crc(self):
+        out = self.dir / "out.rt6"
+        code, _ = run("set", self.src, "hdmi-output.hdr=off", "-o", out)
+        self.assertEqual(code, 0)
+        a, b = self.src.read_bytes(), out.read_bytes()
+        self.assertEqual([i for i in range(len(a)) if a[i] != b[i]], [32, 33, 720])
+        self.assertTrue(Profile.load(out).crc_ok)
+
+    def test_set_needs_a_destination(self):
+        code, text = run("set", self.src, "hdmi-output.hdr=off")
+        self.assertEqual(code, 2)
+        self.assertIn("--in-place", text)
+
+    def test_set_rejects_bad_value(self):
+        code, text = run("set", self.src, "hdmi-output.hdr=nope", "-o", self.dir / "x.rt6")
+        self.assertEqual(code, 2)
+        self.assertIn("HDR10 [8-bit]", text)
+
+    def test_copy_settings_to_new_folder(self):
+        dst = self.dir / "dst.rt6"
+        dst.write_bytes(make_profile().to_bytes())
+        code, _ = run("copy-settings", self.src, dst, "-k", "hdmi-output.hdr",
+                      "--out-dir", self.dir / "new")
+        self.assertEqual(code, 0)
+        copied = Profile.load(self.dir / "new" / "dst.rt6")
+        self.assertEqual(MAP.get("hdmi-output.hdr").decode(copied.body), "HDR10 [8-bit]")
+        self.assertEqual(Profile.load(dst).body[592], 0)  # original untouched
+
+    def test_diff_reports_setting(self):
+        other = self.dir / "o.rt6"
+        run("set", self.src, "hdmi-output.hdr=off", "-o", other)
+        code, text = run("diff", self.src, other)
+        self.assertEqual(code, 0)
+        self.assertIn("hdmi-output.hdr: HDR10 [8-bit]  ->  Off", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -157,6 +157,90 @@ def cmd_diff(args) -> int:
     return 0
 
 
+def _parse_value(setting, text: str):
+    """A command-line value for a setting: a number, or a list value (case-insensitive)."""
+    c = setting.codec
+    if c.type == "number":
+        try:
+            return float(text)
+        except ValueError:
+            raise ValueError(f"{setting.key} needs a number ({setting.describe_values()})") from None
+    if c.type == "list":
+        shown = [v for v, _ in c.values]
+        if text in shown:
+            return text
+        folded = [v for v in shown if v.lower() == text.lower()]
+        if len(folded) == 1:
+            return folded[0]
+        loose = [v for v in shown if v.lower().startswith(text.lower())]
+        if len(loose) == 1:
+            return loose[0]
+        raise ValueError(f"{setting.key}: '{text}' is not one of: {' | '.join(shown)}")
+    raise ValueError(f"{setting.key}: the map doesn't know how to write this setting")
+
+
+def _target_modes(smap, body, mode):
+    if mode is not None:
+        return [mode]
+    return smap.modes_used(body) or [0]
+
+
+def _save(profile: Profile, src: str, out: str | None, in_place: bool, no_backup: bool) -> str:
+    if out:
+        target = Path(out)
+        if target.exists() and target.resolve() == Path(src).resolve():
+            raise ValueError("use --in-place to overwrite the source file")
+        target.parent.mkdir(parents=True, exist_ok=True)
+    elif in_place:
+        target = Path(src)
+        if not no_backup:
+            print(f"  backup: {card.backup_file(target)}")
+    else:
+        raise ValueError("say where to write: -o OUTPUT or --in-place")
+    card.write_profile(profile, target)
+    return str(target)
+
+
+def cmd_set(args) -> int:
+    smap = SettingsMap.bundled()
+    p = _load(args.profile)
+    for assignment in args.assignments:
+        key, sep, text = assignment.partition("=")
+        if not sep:
+            raise ValueError(f"'{assignment}' should look like key=value")
+        s = smap.get(key.strip())
+        value = _parse_value(s, text.strip())
+        modes = _target_modes(smap, p.body, args.mode) if s.per_mode else [0]
+        for el in modes:
+            before = _fmt(s.decode(p.body, el), s, p.body, el)
+            s.encode(p.body, value, el)
+            where = f" [{mode_name(el)}]" if s.per_mode else ""
+            print(f"  {s.key}{where}: {before} -> {s.decode(p.body, el)}")
+    print(f"wrote {_save(p, args.profile, args.output, args.in_place, args.no_backup)}")
+    return 0
+
+
+def cmd_copy_settings(args) -> int:
+    smap = SettingsMap.bundled()
+    src = _load(args.source)
+    keys = [k.strip() for k in args.keys.split(",") if k.strip()]
+    settings = [smap.get(k) for k in keys]
+    src_modes = smap.modes_used(src.body) or [0]
+    for dst_path in args.targets:
+        dst = _load(dst_path)
+        print(f"{dst_path}:")
+        for s in settings:
+            for el in (src_modes if s.per_mode else [0]):
+                ranges_src = s.bytes_at(el)
+                for (off, length) in ranges_src:
+                    dst.body[off:off + length] = src.body[off:off + length]
+                where = f" [{mode_name(el)}]" if s.per_mode else ""
+                print(f"  {s.key}{where} = {_fmt(s.decode(dst.body, el), s, dst.body, el)}")
+        out = str(Path(args.out_dir) / Path(dst_path).name) if args.out_dir else None
+        print(f"  wrote {_save(dst, dst_path, out, not args.out_dir, args.no_backup)}")
+    return 0
+
+
 # --- parser -----------------------------------------------------------------------------------
 
 
@@ -190,6 +274,27 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("a")
     sp.add_argument("b")
     sp.set_defaults(func=cmd_diff)
+
+    sp = sub.add_parser("set", help="change settings in a profile",
+                        description="Example: tinklebud set P.rt6 hdmi-output.hdr=Off -o P2.rt6")
+    sp.add_argument("profile")
+    sp.add_argument("assignments", nargs="+", metavar="key=value")
+    dest = sp.add_mutually_exclusive_group()
+    dest.add_argument("-o", "--output", help="write to a new file")
+    dest.add_argument("--in-place", action="store_true", help="overwrite (backs it up first)")
+    sp.add_argument("--mode", type=int, help="only this input mode (per-mode settings)")
+    sp.add_argument("--no-backup", action="store_true", help="skip the backup with --in-place")
+    sp.set_defaults(func=cmd_set)
+
+    sp = sub.add_parser("copy-settings", help="copy chosen settings from one profile to others",
+                        description="Copies the raw stored bytes of each setting, so values the "
+                                    "map can't name are copied faithfully too.")
+    sp.add_argument("source")
+    sp.add_argument("targets", nargs="+")
+    sp.add_argument("--keys", "-k", required=True, help="comma-separated setting keys")
+    sp.add_argument("--out-dir", help="write copies here instead of editing targets in place")
+    sp.add_argument("--no-backup", action="store_true", help="skip backups when editing in place")
+    sp.set_defaults(func=cmd_copy_settings)
 
     return ap
 

@@ -49,6 +49,21 @@ def backup(root: Path, dest: str | Path | None = None) -> Path:
     return target
 
 
+def backup_file(path: str | Path, dest: str | Path | None = None) -> Path:
+    """Copy one file into a timestamped backup folder and return the copy's path."""
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    parent = Path(dest).expanduser() if dest else Path.home() / "tinklebud-backups"
+    folder = parent / f"files-{stamp}"
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / Path(path).name
+    n = 2
+    while target.exists():
+        target = folder / f"{Path(path).stem}-{n}{Path(path).suffix}"
+        n += 1
+    shutil.copy2(path, target)
+    return target
+
+
 def atomic_write(path: Path, data: bytes) -> None:
     """Write via a temp file in the same folder, fsync, then rename over the target."""
     path = Path(path)
