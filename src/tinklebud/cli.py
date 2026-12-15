@@ -241,6 +241,38 @@ def cmd_copy_settings(args) -> int:
     return 0
 
 
+def cmd_buttons(args) -> int:
+    from .profmap import ProfMap, slot_for
+
+    root = card.find_root(args.card)
+    path = card.profmap_path(root)
+    pm = ProfMap.load(path) if path.exists() else ProfMap()
+    action = args.action
+    if action == "list":
+        for label, target in pm.entries():
+            mark = ""
+            if target and not (root / card.PROFILE_DIR / target).is_file():
+                mark = "   <-- missing file"
+            print(f"  {label:10} {target or '-'}{mark}")
+        return 0
+    if action == "set":
+        if len(args.rest) != 2:
+            raise ValueError("usage: buttons CARD set BUTTON PROFILE   (BUTTON: 1-12 or power-on)")
+        slot, rel = slot_for(args.rest[0]), card.relative_profile_path(root, args.rest[1])
+        pm.set(slot, rel)
+    elif action == "clear":
+        if len(args.rest) != 1:
+            raise ValueError("usage: buttons CARD clear BUTTON")
+        slot = slot_for(args.rest[0])
+        pm.clear(slot)
+    if not args.no_backup and path.exists():
+        print(f"  backup: {card.backup_file(path)}")
+    card.atomic_write(path, pm.to_bytes())
+    label, target = pm.entries()[slot]
+    print(f"  {label}: {target or '-'}")
+    return 0
+
+
 # --- parser -----------------------------------------------------------------------------------
 
 
@@ -295,6 +327,15 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--out-dir", help="write copies here instead of editing targets in place")
     sp.add_argument("--no-backup", action="store_true", help="skip backups when editing in place")
     sp.set_defaults(func=cmd_copy_settings)
+
+    sp = sub.add_parser("buttons", help="list or change the remote's profile buttons",
+                        description="Examples: buttons CARD | buttons CARD set 3 'Folder/P.rt6' | "
+                                    "buttons CARD set power-on 'Folder/P.rt6' | buttons CARD clear 3")
+    sp.add_argument("card")
+    sp.add_argument("action", nargs="?", default="list", choices=["list", "set", "clear"])
+    sp.add_argument("rest", nargs="*")
+    sp.add_argument("--no-backup", action="store_true", help="don't back up prof.map first")
+    sp.set_defaults(func=cmd_buttons)
 
     return ap
 

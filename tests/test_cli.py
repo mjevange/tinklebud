@@ -67,5 +67,42 @@ class CliTests(unittest.TestCase):
         self.assertIn("hdmi-output.hdr: HDR10 [8-bit]  ->  Off", text)
 
 
+class ButtonsTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "card"
+        (self.root / "profile" / "Mine").mkdir(parents=True)
+        (self.root / "profile" / "Mine" / "A.rt6").write_bytes(make_profile().to_bytes())
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_set_list_clear(self):
+        code, _ = run("buttons", self.root, "set", "3", "Mine/A.rt6", "--no-backup")
+        self.assertEqual(code, 0)
+        code, _ = run("buttons", self.root, "set", "power-on",
+                      self.root / "profile" / "Mine" / "A.rt6", "--no-backup")
+        self.assertEqual(code, 0)
+        code, text = run("buttons", self.root)
+        self.assertIn("button 3   Mine/A.rt6", text)
+        self.assertIn("power-on   Mine/A.rt6", text)
+        run("buttons", self.root, "clear", "3", "--no-backup")
+        _, text = run("buttons", self.root)
+        self.assertIn("button 3   -", text)
+
+    def test_set_rejects_missing_profile(self):
+        code, text = run("buttons", self.root, "set", "1", "Mine/nope.rt6", "--no-backup")
+        self.assertEqual(code, 2)
+        self.assertIn("no such profile", text)
+
+    def test_list_flags_missing_targets(self):
+        from tinklebud.profmap import ProfMap
+        pm = ProfMap()
+        pm.set(0, "Gone/old.rt6")
+        (self.root / "profile" / "prof.map").write_bytes(pm.to_bytes())
+        _, text = run("buttons", self.root)
+        self.assertIn("missing file", text)
+
+
 if __name__ == "__main__":
     unittest.main()
