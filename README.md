@@ -1,4 +1,6 @@
-# tinklebud
+<p align="center"><img src="docs/banner.svg" alt="TINKleBUD" width="100%"></p>
+
+# TINKleBUD
 
 Edit **RetroTINK profiles** (`.rt4` / `.rt6`) and the **remote's profile buttons** straight
 from the SD card on your computer. No serial cable, Wi-Fi bridge or extra hardware needed.
