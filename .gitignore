@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+# never commit real profiles, card dumps or backups
+*.rt4
+*.rt6
+prof.map
+backups/
