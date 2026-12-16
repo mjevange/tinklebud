@@ -243,16 +243,28 @@ class SettingsMap:
     def firmware(self) -> str:
         return self.map["firmware"]
 
+    @staticmethod
+    def _menu_slug(s: dict) -> str:
+        menu = _slug(s["path"].split(" › ")[-1])
+        return re.sub(r"^retrotink-[a-z0-9-]*?main-menu$", "main-menu", menu)
+
     def _build(self, raw_settings: list) -> list:
         fits = [fit_number(s) for s in raw_settings]
+        # A label used more than once anywhere in the map (Enable, Function, Strength…) is
+        # named with its section heading too, e.g. processing-effects-setup.mask.enable.
+        counts: dict = {}
+        for s in raw_settings:
+            k = _slug(s["label"])
+            counts[k] = counts.get(k, 0) + 1
         out, seen = [], {}
         for i, s in enumerate(raw_settings):
             codec = self._codec(s, i, raw_settings, fits)
             codec.readonly = bool(s.get("readonly"))
-            menu = _slug(s["path"].split(" › ")[-1])
-            key = f"{menu}.{_slug(s['label'])}"
-            if key in seen and s.get("heading"):
-                key = f"{menu}.{_slug(s['heading'])}.{_slug(s['label'])}"
+            menu, label = self._menu_slug(s), _slug(s["label"])
+            heading = _slug(s.get("section") or s.get("heading") or "")
+            key = f"{menu}.{label}"
+            if counts[label] > 1 and heading and heading != label:
+                key = f"{menu}.{heading}.{label}"
             n, base = 2, key
             while key in seen:
                 key, n = f"{base}-{n}", n + 1

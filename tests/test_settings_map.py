@@ -11,6 +11,15 @@ class Map(unittest.TestCase):
         self.assertEqual(len(MAP.settings), 172)
         self.assertEqual(len({s.key for s in MAP.settings}), 172)
 
+    def test_ambiguous_labels_carry_their_section(self):
+        for key in ("processing-effects-setup.mask.enable",
+                    "processing-effects-setup.scanline.function",
+                    "processing-effects-setup.scanline.strength",
+                    "processing-effects-setup.mask.strength",
+                    "main-menu.input-source",
+                    "hdmi-output.hdr"):
+            self.assertIn(key, MAP.by_key)
+
     def test_hdr_lives_at_body_592(self):
         # Confirmed on a 6X CE by saving one profile twice with only HDR toggled.
         self.assertEqual(MAP.get("hdmi-output.hdr").bytes_at(), [(592, 1)])
