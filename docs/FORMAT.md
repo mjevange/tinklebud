@@ -30,17 +30,45 @@ resolution-dependent values on import; when it saves, it writes `.rt6`.
 
 ### Settings on the 6X CE
 
-The 6X CE's body layout matches Cruller's RT4K map wherever we've checked:
+The 6X CE's body layout matches Cruller's RT4K map wherever we've checked. "Test save" means
+one setting changed between two consecutive device saves, and that setting was the only mapped
+difference (see [MAPPING-METHOD.md](MAPPING-METHOD.md)); "menu" means the value TINKleBUD
+decodes matched what the device's menu showed.
 
-| Setting (tinklebud key) | Body offset | How it was checked on a 6X CE |
+**Read: the device saved it, TINKleBUD decoded it**
+
+| Setting (key) | Body offset | Checked by |
 |---|---|---|
-| HDR (`hdmi-output.hdr`) | 592 | **Test save pair:** the same profile saved twice with only HDR toggled; only this byte changed among mapped settings |
-| Output resolution (`hdmi-output.output-resolution`) | 748 | Decodes to the configured 1080p120 on every saved profile |
-| BFI strobe (`black-frame-insertion-setup.strobe`) | 616 | On in profiles derived from BFI variants, Off otherwise |
-| HDR peak / PQ nits (`color-correction-setup.smpte-2084-pq`) | 588 | Matches the known difference between a CRT pack's BFI and non-BFI variants |
-| Deep Color, Colorimetry, Saturation | 596, 7752, 7780 | Decode to the values set on the device |
+| HDR (`hdmi-output.hdr`) | 592 | test save |
+| Scaling mode (`scaling-crop-setup.scaling-mode`) | 2084 + mode | test save (Proportional → Auto Fill) |
+| Aspect correction (`scaling-crop-setup.aspect-correction`) | 1956 + mode | test save (16:9 → 1:1) |
+| Top crop (`scaling-crop-setup.top-trim`) | 1316 + 2 × mode | test save, menu (−8 → +2) |
+| Saturation (`color-correction-setup.saturation`) | 7780 (float) | test save, menu (0.75 → 1.00) |
+| Mask enable (`processing-effects-setup.mask.enable`) | 12 | test save, menu (Off → Multiply) |
+| Scanline function (`processing-effects-setup.scanline.function`) | 0 | test save, menu (Off → Exponential) |
+| Scanline strength, modulation, normalize, convergence, pseudo-interlace; mask strength | various | menu |
+| Output resolution (`hdmi-output.output-resolution`) | 748 | decodes to the configured 1080p120 |
+| BFI strobe (`black-frame-insertion-setup.strobe`) | 616 | on in BFI-derived profiles, off otherwise |
+| HDR peak (`color-correction-setup.smpte-2084-pq`) | 588 | matches a CRT pack's BFI vs non-BFI variants |
+| Deep Color, Colorimetry | 596, 7752 | decode to the values set on the device |
 
-Still unknown: body 624 (file 752) changes between saves of the same profile; the scaler
+"+ mode" settings are kept once per input mode; on the 6X CE a console on the HD-15 RGB input
+uses mode 2 (CP 240p). Re-saving a profile with no changes leaves every mapped setting as it was.
+
+**Write: TINKleBUD edited it, the device loaded it**
+
+| Edit | Result on a 6X CE |
+|---|---|
+| Any edit (new CRC) | all edited profiles loaded |
+| Input source (`main-menu.input-source`) → HD15/RGBS on profiles made for HDMI, composite and SCART | all four then showed a picture from an HD-15 RGB console |
+| Aspect correction → 1:1 | menu showed 1:1, picture narrower |
+
+**Not in Cruller's map, found from card data:** the mask image filename is a NUL-terminated
+string at body 16 (file 144; empty when no file is loaded), and the overlay image filename is
+at body 5572.
+
+Still unknown: body 624 (file 752) differed between two saves of an imported 4K profile (not
+seen when re-saving a native 6X profile); the scaler
 factors around body 3240–3267 are derived by the device from other settings; the last few
 hundred bytes of the body (around body 22 500+) look like measurements captured at save time
 (e.g. the input refresh rate and audio sample rate), not settings.
