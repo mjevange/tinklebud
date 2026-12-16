@@ -30,7 +30,7 @@ resolution-dependent values on import; when it saves, it writes `.rt6`.
 
 ### Settings on the 6X CE
 
-The 6X CE's body layout matches Cruller's RT4K map wherever we've checked. "Test save" means
+The 6X CE's body layout matches Cruller's RT4K map wherever we've checked. Checks were made on firmware **1.99.29**. "Test save" means
 one setting changed between two consecutive device saves, and that setting was the only mapped
 difference (see [MAPPING-METHOD.md](MAPPING-METHOD.md)); "menu" means the value TINKleBUD
 decodes matched what the device's menu showed.
@@ -63,9 +63,13 @@ uses mode 2 (CP 240p). Re-saving a profile with no changes leaves every mapped s
 | Input source (`main-menu.input-source`) → HD15/RGBS on profiles made for HDMI, composite and SCART | all four then showed a picture from an HD-15 RGB console |
 | Aspect correction → 1:1 | menu showed 1:1, picture narrower |
 
-**Not in Cruller's map, found from card data:** the mask image filename is a NUL-terminated
-string at body 16 (file 144; empty when no file is loaded), and the overlay image filename is
-at body 5572.
+**Not in Cruller's map:**
+
+| Field | Body offset | Checked by |
+|---|---|---|
+| Mask image file (Processing/Effects → Mask → Load from File) | 16 (file 144) | test save: loading `GBC/GBA_06x.bmp` wrote that path, relative to `mask/`, NUL-terminated; empty when no file is loaded |
+| Unknown, changed with the mask file load (0 → 4) | 7156 | test save; possibly a property of the loaded mask |
+| Overlay/banner image file | 5572 | card data only |
 
 Still unknown: body 624 (file 752) differed between two saves of an imported 4K profile (not
 seen when re-saving a native 6X profile); the scaler
@@ -93,7 +97,8 @@ power-on profile from the device menu and reading the file back.
 
 | File | Notes | Confidence |
 |---|---|---|
-| `z_keep_cur_input`, `z_keep_cur_res`, `z_power_init_state` | 1-byte files at the card root; their names match the "keep current input", "keep current output resolution" and power-on behaviour options | unconfirmed |
+| `z_keep_cur_input`, `z_keep_cur_res` | 1-byte files at the card root, matching Manage Profiles → Keep Cur. Input / Keep Cur. Res; both read `01` with both options On | observed |
+| `z_power_init_state` | 1 byte; read `01` with OSD/Firmware → Power Control → Auto Power Up Off | observed (meaning of the value unconfirmed) |
 | `*.rbf`, `rt4kup.bin` | Firmware; the device loads its FPGA image from the card at every boot, so it won't start without the card | observed |
 | `._*` | macOS AppleDouble files that ship inside some official card images; not profiles | certain |
 
