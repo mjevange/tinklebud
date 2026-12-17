@@ -47,6 +47,8 @@ def mode_name(k: int) -> str:
 
 
 def _fmt(value, setting, body, el=0) -> str:
+    if value == "" and setting.codec.type == "text":
+        return "(none)"
     if value is None:
         return f"<unknown 0x{setting.hex_at(body, el)}>"
     return str(value)
@@ -174,6 +176,8 @@ def cmd_diff(args) -> int:
 def _parse_value(setting, text: str):
     """A command-line value for a setting: a number, or a list value (case-insensitive)."""
     c = setting.codec
+    if c.type == "text":
+        return text
     if c.type == "number":
         try:
             return float(text)

@@ -224,6 +224,32 @@ class Setting:
         return "raw bytes"
 
 
+class TextSetting(Setting):
+    """A NUL-terminated string field (not in Cruller's map), e.g. the mask image path."""
+
+    def __init__(self, key, offset, max_len, path, label, note):
+        raw = {"path": path, "label": label, "bytes": [[offset, max_len + 1]], "note": note}
+        super().__init__(key, raw, Codec("text"))
+        self.offset, self.max_len = offset, max_len
+
+    def decode(self, body, el=0, slot=-1):
+        raw = bytes(body[self.offset:self.offset + self.max_len + 1])
+        return raw.split(b"\0", 1)[0].decode("utf-8", "replace")
+
+    def encode(self, body, value, el=0, slot=-1):
+        data = str(value).replace("\\", "/").encode("utf-8")
+        if len(data) > self.max_len or b"\0" in data:
+            raise ValueError(f"{self.key}: must be at most {self.max_len} bytes")
+        old_end = bytes(body[self.offset:self.offset + self.max_len + 1]).find(b"\0")
+        old_end = self.max_len + 1 if old_end < 0 else old_end
+        # clear the old string (but not stale bytes beyond its NUL), then write the new one
+        end = max(old_end, len(data)) + 1
+        body[self.offset:self.offset + end] = data + bytes(end - len(data))
+
+    def describe_values(self) -> str:
+        return f"text, up to {self.max_len} bytes"
+
+
 class DeviceSetting(Setting):
     """An On/Off switch stored at a different byte on different RetroTINK models."""
 
@@ -258,6 +284,9 @@ class SettingsMap:
             DeviceSetting(
                 "bfi", model.bfi_offset, "TINKleBUD › Black Frame Insertion", "BFI",
                 f"BFI on/off as {model.name} stores it (body {model.bfi_offset})"),
+            TextSetting(
+                "mask-file", 16, 255, "TINKleBUD › Processing/Effects › Mask", "Mask file",
+                "image under mask/, as Load from File writes it; empty = none"),
         ]
 
     @property

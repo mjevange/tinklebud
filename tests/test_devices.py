@@ -55,6 +55,22 @@ class DeviceSettings(unittest.TestCase):
     def test_no_virtual_settings_without_model(self):
         self.assertNotIn("bfi", SettingsMap.bundled().by_key)
 
+    def test_mask_file_round_trip_and_clears_old_tail(self):
+        m = SettingsMap.bundled(devices.get("6x-ce"))
+        s = m.get("mask-file")
+        p = make_profile()
+        s.encode(p.body, "Mono Masks/A Grille Dense Mono.bmp")
+        s.encode(p.body, "GBC/GBA_06x.bmp")
+        self.assertEqual(s.decode(p.body), "GBC/GBA_06x.bmp")
+        self.assertEqual(bytes(p.body[16 + 15:16 + 40]), bytes(25))
+        s.encode(p.body, "")
+        self.assertEqual(s.decode(p.body), "")
+
+    def test_mask_file_too_long(self):
+        s = SettingsMap.bundled(devices.get("6x-ce")).get("mask-file")
+        with self.assertRaises(ValueError):
+            s.encode(make_profile().body, "x" * 256)
+
 
 if __name__ == "__main__":
     unittest.main()
