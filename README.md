@@ -18,14 +18,48 @@ profile format.
 - Compare two profiles setting by setting
 - Assign profiles to remote buttons 1–12 and the power-on profile
 
-> **Status:** early (0.2). Settings come from a map measured on an RT4K Pro; the ones listed in
+> **Status:** early (0.3). Settings come from a map measured on an RT4K Pro; the ones listed in
 > [docs/FORMAT.md](docs/FORMAT.md) have been checked on a 6X CE, and 6X CE differences (like
 > how BFI is switched) are handled. Keep backups.
 
-New here? Read [docs/CONCEPTS.md](docs/CONCEPTS.md) (what's in a profile) and
-[docs/DIAL-IN.md](docs/DIAL-IN.md) (finding your favourite settings).
+## Quick start
 
-## Install
+Put your RetroTINK's SD card in your computer, then run it once (nothing is installed):
+
+```bash
+curl -fsSL https://mjevange.github.io/tinklebud/run.sh | bash
+```
+
+Or install a `tinklebud` command (in `~/.local/bin`; run it again to update):
+
+```bash
+curl -fsSL https://mjevange.github.io/tinklebud/install.sh | bash
+```
+
+Works in any shell (bash, zsh, fish). Tested on Linux; macOS should work but hasn't been
+tested yet. It needs `git` and Python 3.10+.
+Prefer to read before you run? `curl -fsSL https://mjevange.github.io/tinklebud/run.sh -o run.sh
+&& less run.sh && bash run.sh`.
+
+<p align="center"><img src="docs/screenshot.svg" alt="The TINKleBUD wizard in a terminal" width="720"></p>
+
+The **wizard** finds your card, reads what's already on it, and asks you to confirm:
+
+1. **Your RetroTINK**: detected from the firmware on the card.
+2. **Your consoles**: the console, then *how it's connected* (an SNES can be composite,
+   S-Video, RGB SCART or RGB over HD-15), which decides the RetroTINK input.
+3. **Your TV**: the output mode and HDR. Not sure which modes your TV takes? The wizard can
+   put a test profile per mode on spare remote buttons; next time you run it, it asks which
+   showed a picture and puts your buttons back.
+
+Then it offers the everyday jobs: check your buttons, fit a community profile pack to your
+setup, set buttons, and make comparison rounds to find your favourite look
+([docs/DIAL-IN.md](docs/DIAL-IN.md)). It can also **build a fresh card** from RetroTINK's stock
+image with the newest firmware ([docs/FIRMWARE.md](docs/FIRMWARE.md)).
+
+New here? [docs/CONCEPTS.md](docs/CONCEPTS.md) explains what's in a profile.
+
+## Install with pip instead
 
 Python 3.10 or newer, no other dependencies.
 
@@ -37,7 +71,11 @@ pip install .          # or: pipx install .
 
 Or run it without installing: `PYTHONPATH=src python3 -m tinklebud.cli …`
 
-## Typical session
+## Commands
+
+Everything the wizard does is also a command, for scripting or if you prefer typing.
+
+### Typical session
 
 Take the SD card out of the RetroTINK (power it off first) and mount it on your computer.
 `CARD` below is the card's mount point, e.g. `/media/you/SDCARD` or `E:\`.
@@ -127,6 +165,14 @@ tinklebud diff A.rt6 B.rt6
 Lists every mapped setting that differs, then the byte ranges the map doesn't cover (bytes that
 change on every save are hidden; `--raw` shows them). That's how you find unknown settings; see
 [docs/MAPPING-METHOD.md](docs/MAPPING-METHOD.md).
+
+### Firmware and fresh cards
+
+```sh
+tinklebud firmware CARD                 # what firmware the card has
+tinklebud firmware CARD --latest        # add RetroTINK's newest release (SHA-256 checked)
+tinklebud init /media/you/BLANK --carry-from CARD   # fresh card: stock image + firmware + your profiles
+```
 
 ### Remote buttons
 

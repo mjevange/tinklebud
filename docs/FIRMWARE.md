@@ -1,0 +1,57 @@
+# Firmware and fresh cards
+
+TINKleBUD can build a fresh SD card and put firmware on it. This page explains what it does
+and how your RetroTINK then installs the firmware. RetroTINK's own instructions are at
+<https://retrotink-llc.github.io/firmware/>.
+
+## What's in a firmware release
+
+One release zip serves every model. It holds `rt4kup.bin` (the updater, which decides what gets
+installed) and one bitstream per model: `rt4k_<version>.rbf`, `rt4kce_<version>.rbf` and
+`rt6x_<version>.rbf`. RetroTINK's instructions: copy everything to the card's root, replace
+`rt4kup.bin`, and **keep the older `.rbf` files**.
+
+`tinklebud firmware CARD --latest` downloads the newest release from RetroTINK's release page,
+checks it against the SHA-256 RetroTINK publishes, and copies it to the card that way.
+For the 6X CE the newest firmware is on RetroTINK's *experimental* page (the "stable" page
+predates the 6X CE).
+
+## Two ways to install it on the RetroTINK
+
+Your RetroTINK loads its running firmware from the card every time it starts, so which way to
+use depends on what's on the card:
+
+**From the menu** works when the card still has the `.rbf` of the firmware your RetroTINK runs
+now (so it can boot first):
+
+1. Put the card in the RetroTINK and power it on.
+2. Advanced Settings > OSD/Firmware > Check SD Card, and confirm.
+3. About 40 seconds: the LED flashes pink, then blue, then turns green.
+
+**With the Reset button** works whatever is installed, so it's the way to go for a fresh card or
+when you're not sure which version your RetroTINK runs:
+
+1. Put the card in with the power unplugged.
+2. Hold down the Reset button, then plug the power back in. The install starts automatically.
+3. About 40 seconds: pink, then blue, then green. If the LED blinks red, the install failed;
+   check the card's files and try again.
+
+Your profiles, masks, banners and other files live on the card and are not touched by an update.
+
+## Building a fresh card
+
+```sh
+tinklebud init /media/you/BLANK                     # 6X CE, newest firmware
+tinklebud init /media/you/BLANK --carry-from /media/you/OLDCARD
+tinklebud init /media/you/BLANK --firmware /media/you/OLDCARD   # same firmware as your old card
+```
+
+- The card must already be **formatted (FAT32) and empty**. TINKleBUD never formats anything.
+- It downloads RetroTINK's stock SD image for the model (for the 6X CE that image includes an
+  older firmware, 1.77), then adds the firmware you chose.
+- `--carry-from` copies your own profiles (the ones your RetroTINK saved, plus everything on
+  your buttons), your button map and your TINKleBUD setup.
+- Afterwards it lists which firmware versions are on the card. If your RetroTINK runs one of
+  them it boots as normal; otherwise use the Reset button.
+
+The wizard (`tinklebud`, option "Build a fresh card") asks the same questions.

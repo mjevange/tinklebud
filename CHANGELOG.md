@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0
+
+Usable by anyone: a guided wizard and a one-line install.
+
+- **Wizard**: `tinklebud` with no command. Finds your card, auto-detects what it can, asks for
+  each console *and how it's connected*, your TV's output and HDR, then offers the everyday
+  jobs (check, fit a pack, buttons, comparison rounds, output test).
+- **Output test**: test profiles per output mode on spare buttons; the next run asks which
+  worked, saves them and restores your buttons. Warns about Keep Cur. Res.
+- **`init`**: build a fresh card from RetroTINK's stock SD image, with the newest firmware or
+  your old card's, optionally carrying over your profiles, buttons and setup.
+- **`firmware`**: download RetroTINK's newest release (SHA-256 checked) or copy one onto a card,
+  with menu vs Reset-button install guidance.
+- Console connection table (`consoles.json`), card auto-discovery, `python -m tinklebud`.
+- `run.sh` / `install.sh` for `curl … | bash`, served from GitHub Pages.
+- Docs: FIRMWARE.md; README quick start with a generated wizard screenshot.
+
 ## 0.2.0
 
 Lessons from the first real tuning session on a RetroTINK 6X CE.
