@@ -16,7 +16,7 @@
         {"connection": "composite"},
         {"connection": "svideo"},
         {"connection": "rgb_scart", "note": "needs an RGB-capable SNES: most are; the 1CHIP-03 and SNES Jr. need an RGB mod"},
-        {"connection": "rgb_hd15", "note": "needs an RGB-capable SNES (or an RGB mod, e.g. on a 1CHIP-03 or SNES Jr.)"}
+        {"connection": "rgb_hd15", "note": "needs an RGB-capable SNES: most are; the 1CHIP-03 and SNES Jr. need an RGB mod"}
       ]
     },
     "nes": {
