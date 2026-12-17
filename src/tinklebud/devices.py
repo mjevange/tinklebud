@@ -18,12 +18,17 @@ class Model:
     key: str
     name: str
     bfi_offset: int          # body offset of the byte that switches BFI on/off
-    no_outputs: tuple = ()   # output resolutions this model can't produce
-    verified: bool = False   # capability list confirmed on hardware
+    no_outputs: tuple = ()   # output resolutions (map names) this model can't produce
+    no_inputs: tuple = ()    # input sources (map names) this model doesn't have
+    verified: bool = False   # lists confirmed from the device's own menus
 
 
 MODELS = {
-    "6x-ce": Model("6x-ce", "RetroTINK 6X CE", bfi_offset=680, no_outputs=("4K60", "4K50")),
+    # From the 6X CE's HDMI Output and Input Source menus (firmware 1.99.29). Its menu also lists
+    # 3840x1080p59.97 and 1280x720p60.00, probably in the map's Custom 1/2 slots (unconfirmed).
+    "6x-ce": Model("6x-ce", "RetroTINK 6X CE", bfi_offset=680,
+                   no_outputs=("4K60", "4K50", "1440p100", "1440p120"),
+                   no_inputs=("HDMI", "HD15/YC-Enh"), verified=True),
     "4k": Model("4k", "RetroTINK-4K", bfi_offset=616),
 }
 

@@ -55,6 +55,16 @@ decodes matched what the device's menu showed.
 "+ mode" settings are kept once per input mode; on the 6X CE a console on the HD-15 RGB input
 uses mode 2 (CP 240p). Re-saving a profile with no changes leaves every mapped setting as it was.
 
+**What the 6X CE offers** (from its own menus, firmware 1.99.29):
+
+| | 6X CE | Compared with the RetroTINK-4K map |
+|---|---|---|
+| Outputs | 1080p60, 1080p50, 1440p60, 1440p50, 1080p120, 1080p100, 480p, 3840x1080p59.97, 1280x720p60.00, Custom 3–6 | no 4K60/4K50, no 1440p100/120; the two extra modes likely sit in the map's Custom 1/2 slots (unconfirmed) |
+| Inputs | Front: Composite, S-Video · RCA: YPbPr, RGsB, CVBS on Green · SCART: RGBS (75 ohm), RGsB, YPbPr, CVBS on Pin 20, CVBS on Green, Y/C on Pin 20/Red · HD-15: RGBHV, RGBS, RGsB, YPbPr, CVBS on Hsync, CVBS on Green, Y/C on Green/Red | no HDMI input, no HD-15 Y/C Enhanced |
+
+The menu calls inputs by these names; TINKleBUD uses the map's shorter names (`HD15/RGBS`,
+`SCART/CVBS-20`, `Front/YC`…). With HDR on, Colorimetry "Auto" shows as "Auto (Rec. 2100)".
+
 **Black frame insertion differs on the 6X CE.** In Cruller's RT4K map, body 616 is BFI
 "Strobe" and body 680 is "Blur". On a 6X CE (fw 1.99.29) the menu's Strobe and Blur switch
 on and off together, and **only body 680 changes** (0 = Off, 1 = On); body 616 stays as it
@@ -69,6 +79,9 @@ was and has no visible effect. So on the 6X CE, BFI is turned on by writing
 | Any edit (new CRC) | all edited profiles loaded |
 | Input source (`main-menu.input-source`) → HD15/RGBS on profiles made for HDMI, composite and SCART | all four then showed a picture from an HD-15 RGB console |
 | Aspect correction → 1:1 | menu showed 1:1, picture narrower |
+| Saturation → 0.00 (float) | menu showed +0.00 |
+| BFI on via body 680 (`bfi=On`) | menu showed Strobe 1 / Blur 1; picture darker |
+| Mask file → `RGB Masks/Slot Mask Medium RGB.bmp` | Load from File showed it; mask pattern changed |
 
 **Not in Cruller's map:**
 
@@ -108,7 +121,7 @@ power-on profile from the device menu and reading the file back.
 | `z_power_init_state` | 1 byte; read `01` with OSD/Firmware → Power Control → Auto Power Up Off | observed (meaning of the value unconfirmed) |
 | `*.rbf`, `rt4kup.bin` | Firmware; the device loads its FPGA image from the card at every boot, so it won't start without the card | observed |
 | `._*` | macOS AppleDouble files that ship inside some official card images; not profiles | certain |
-| `tinklebud.json` | TINKleBUD's setup (Tink model, display, sources), written by `tinklebud setup`; the device has no use for it | not yet confirmed harmless on a device |
+| `tinklebud.json` | TINKleBUD's setup (Tink model, display, sources), written by `tinklebud setup`; the device has no use for it | confirmed harmless: the 6X CE boots and runs normally with it |
 
 Files the 6X CE writes are dated 2020-01-01 00:00 UTC (2019-12-31 in American time zones; it
 has no clock), which makes your own saves easy to spot among stock files. `setup --detect` uses

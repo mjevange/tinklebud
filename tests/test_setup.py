@@ -63,6 +63,11 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("can't output 4K60", text)
 
+    def test_rejects_input_the_model_lacks(self):
+        code, text = run("setup", self.root, "--tink", "auto", "--source", "PS2=HDMI")
+        self.assertEqual(code, 2)
+        self.assertIn("has no HDMI input", text)
+
     def test_rejects_unknown_input(self):
         code, text = run("setup", self.root, "--source", "SNES=USB")
         self.assertEqual(code, 2)

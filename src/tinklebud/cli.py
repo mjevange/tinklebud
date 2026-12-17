@@ -414,6 +414,8 @@ def cmd_setup(args) -> int:
             raise ValueError(f"--source '{spec}' should look like NAME=INPUT, e.g. SNES=HD15/RGBS")
         entry = {"name": name.strip(), "input": _pick(smap, "main-menu.input-source", inp.strip(), "input"),
                  "console": "", "connection": ""}
+        if entry["input"] in model.no_inputs:
+            raise ValueError(f"the {model.name} has no {entry['input']} input")
         # replace a source of the same name, and an auto-named one ("source N") on the same input
         data["sources"] = [s for s in data["sources"] if s["name"] != entry["name"] and not (
             s["name"].startswith("source ") and s["input"] == entry["input"])] + [entry]

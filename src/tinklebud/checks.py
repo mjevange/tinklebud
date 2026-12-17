@@ -24,8 +24,10 @@ def check_profile(smap, model, setup: dict | None, body, card_root: Path | None 
     disp = setup.get("display") or {}
 
     inp = get("main-menu.input-source")
+    if inp in model.no_inputs:
+        out.append(Issue("problem", f"input {inp} doesn't exist on the {model.name} (fix: retarget)"))
     inputs = sorted({s["input"] for s in setup.get("sources") or []})
-    if inputs and inp not in inputs:
+    if inp not in model.no_inputs and inputs and inp not in inputs:
         out.append(Issue("problem", f"input is {inp}, but your sources use {', '.join(inputs)}: "
                                     f"expect no picture (fix: retarget)"))
 

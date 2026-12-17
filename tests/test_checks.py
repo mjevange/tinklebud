@@ -29,7 +29,12 @@ class Checks(unittest.TestCase):
         self.assertEqual(problems(profile()), [])
 
     def test_wrong_input(self):
-        self.assertIn("input is HDMI", problems(profile(**{"main-menu.input-source": "HDMI"}))[0])
+        self.assertIn("input is SCART/RGBS",
+                      problems(profile(**{"main-menu.input-source": "SCART/RGBS"}))[0])
+
+    def test_input_the_model_lacks(self):
+        out = problems(profile(**{"main-menu.input-source": "HDMI"}), setup=None)
+        self.assertIn("doesn't exist on the RetroTINK 6X CE", out[0])
 
     def test_output_not_accepted(self):
         out = problems(profile(**{"hdmi-output.output-resolution": "1440p60"}))
@@ -59,7 +64,7 @@ class Checks(unittest.TestCase):
                           problems(profile(**{"mask-file": "Set/gone.bmp"}), root=root)[0])
 
     def test_no_setup_skips_setup_checks(self):
-        self.assertEqual(problems(profile(**{"main-menu.input-source": "HDMI"}), setup=None), [])
+        self.assertEqual(problems(profile(**{"main-menu.input-source": "SCART/RGBS"}), setup=None), [])
 
 
 if __name__ == "__main__":
