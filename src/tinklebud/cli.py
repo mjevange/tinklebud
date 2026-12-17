@@ -662,6 +662,36 @@ def cmd_firmware(args) -> int:
     return 0
 
 
+def cmd_init(args) -> int:
+    from . import fresh
+
+    target = Path(args.target).expanduser()
+    if not target.is_dir():
+        raise ValueError(f"{target} isn't a folder; mount the empty card and give its folder")
+    res = fresh.build(target, model_key=devices.get(args.model).key,
+                      image=Path(args.image).expanduser() if args.image else None,
+                      firmware=args.firmware, carry_from=args.carry_from)
+    print(f"\nFresh card ready at {target}:")
+    print(f"  stock image: {res.image} ({res.files} files)")
+    print(f"  firmware: {res.firmware}")
+    if res.carried:
+        print(f"  carried over from your old card: {len(res.carried)} file(s)")
+    if res.update_method:
+        from . import firmware as fw
+        model = devices.get(args.model)
+        prefix = "rt6x_" if model.key == "6x-ce" else "rt4k"
+        versions = [n for n in fw.card_firmware(target)["rbf"] if n.lower().startswith(prefix)]
+        print(f"\nFirmware on the card for the {model.name}: {', '.join(versions)}.")
+        print("If your RetroTINK already runs one of these, it boots as normal and you can update "
+              "from the menu. If it runs another version, or you're not sure, use the Reset button: "
+              "it works whatever version is installed.")
+        _print_steps("reset")
+        _print_steps("menu")
+    elif args.firmware != "image":
+        print("\nThe card has the same firmware as the source you gave, so just put it in.")
+    return 0
+
+
 # --- parser -----------------------------------------------------------------------------------
 
 
@@ -798,6 +828,19 @@ def build_parser() -> argparse.ArgumentParser:
                     help="release page to use (the 6X CE is only on experimental; default)")
     sp.set_defaults(func=cmd_firmware)
 
+    sp = add("init", help="build a fresh card: stock image, firmware, your old profiles",
+             description="Builds a RetroTINK SD card on an EMPTY, already formatted card "
+                         "(FAT32; TINKleBUD never formats). Downloads RetroTINK's stock SD image "
+                         "and firmware unless you give them.")
+    sp.add_argument("target", help="the empty card's folder")
+    sp.add_argument("--model", default="6x-ce", help="6x-ce (default) or 4k")
+    sp.add_argument("--image", help="a stock SD image zip you already have")
+    sp.add_argument("--firmware", default="latest",
+                    help="latest (default; download newest), image (keep the image's), or a "
+                         "zip/folder/card to copy firmware from (e.g. your old card)")
+    sp.add_argument("--carry-from", help="an old card to copy your own profiles, buttons and setup from")
+    sp.set_defaults(func=cmd_init)
+
     sp = add("buttons", help="list or change the remote's profile buttons",
                         description="Examples: buttons CARD | buttons CARD set 3 'Folder/P.rt6' | "
                                     "buttons CARD set power-on 'Folder/P.rt6' | buttons CARD clear 3")
@@ -808,6 +851,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp.set_defaults(func=cmd_buttons)
 
     return ap
+
+
+def _fw_error():
+    from .firmware import FirmwareError
+    return FirmwareError
 
 
 def run_wizard() -> int:
@@ -827,7 +875,7 @@ def main(argv=None) -> int:
         return run_wizard()
     try:
         return args.func(args)
-    except (card.CardError, KeyError, ValueError) as e:
+    except (card.CardError, KeyError, ValueError, _fw_error()) as e:
         msg = e.args[0] if isinstance(e, KeyError) and e.args else e
         print(f"error: {msg}", file=sys.stderr)
         return 2
