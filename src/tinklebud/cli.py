@@ -122,6 +122,18 @@ def cmd_settings(args) -> int:
     return 0
 
 
+def cmd_groups(args) -> int:
+    from . import groups
+    smap = _smap(args)
+    for name, text in groups.DESCRIPTIONS.items():
+        keys = groups.resolve(smap, name)
+        print(f"{name} ({len(keys)} settings): {text}")
+        if args.verbose:
+            for k in keys:
+                print(f"    {k}")
+    return 0
+
+
 def cmd_show(args) -> int:
     smap = _smap(args, args.profile)
     p = _load(args.profile)
@@ -238,22 +250,37 @@ def cmd_set(args) -> int:
     return 0
 
 
+def _keys_from(args, smap) -> list:
+    """Setting keys from --keys and --group options, de-duplicated, in order given."""
+    from . import groups
+    keys = [k.strip() for k in (args.keys or "").split(",") if k.strip()]
+    for g in args.group or []:
+        keys += groups.resolve(smap, g)
+    if not keys:
+        raise ValueError("name settings with --keys and/or --group")
+    return list(dict.fromkeys(keys))
+
+
 def cmd_copy_settings(args) -> int:
     smap = _smap(args, args.source)
     src = _load(args.source)
-    keys = [k.strip() for k in args.keys.split(",") if k.strip()]
-    settings = [smap.get(k) for k in keys]
+    settings = [smap.get(k) for k in _keys_from(args, smap)]
     src_modes = smap.modes_used(src.body) or [0]
     for dst_path in args.targets:
         dst = _load(dst_path)
         print(f"{dst_path}:")
+        changed = 0
         for s in settings:
             for el in (src_modes if s.per_mode else [0]):
-                ranges_src = s.bytes_at(el)
-                for (off, length) in ranges_src:
+                before = _fmt(s.decode(dst.body, el), s, dst.body, el)
+                for (off, length) in s.bytes_at(el):
                     dst.body[off:off + length] = src.body[off:off + length]
-                where = f" [{mode_name(el)}]" if s.per_mode else ""
-                print(f"  {s.key}{where} = {_fmt(s.decode(dst.body, el), s, dst.body, el)}")
+                after = _fmt(s.decode(dst.body, el), s, dst.body, el)
+                if before != after:
+                    changed += 1
+                    where = f" [{mode_name(el)}]" if s.per_mode else ""
+                    print(f"  {s.key}{where}: {before} -> {after}")
+        print(f"  {len(settings)} setting(s) copied, {changed} value(s) changed")
         out = str(Path(args.out_dir) / Path(dst_path).name) if args.out_dir else None
         print(f"  wrote {_save(dst, dst_path, out, not args.out_dir, args.no_backup)}")
     return 0
@@ -320,6 +347,10 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--search", "-s", help="filter by text")
     sp.set_defaults(func=cmd_settings)
 
+    sp = add("groups", help="list the setting groups (fit, look, colour, …)")
+    sp.add_argument("--verbose", "-v", action="store_true", help="list each group's settings")
+    sp.set_defaults(func=cmd_groups)
+
     sp = add("show", help="show a profile's settings")
     sp.add_argument("profile")
     sp.add_argument("--search", "-s", help="only settings matching this text")
@@ -347,7 +378,10 @@ def build_parser() -> argparse.ArgumentParser:
                                     "map can't name are copied faithfully too.")
     sp.add_argument("source")
     sp.add_argument("targets", nargs="+")
-    sp.add_argument("--keys", "-k", required=True, help="comma-separated setting keys")
+    sp.add_argument("--keys", "-k", help="comma-separated setting keys")
+    sp.add_argument("--group", "-g", action="append",
+                    help="a group of settings: fit, look, colour, bfi, sync, sampling, source, "
+                         "display (repeatable; see 'tinklebud groups')")
     sp.add_argument("--out-dir", help="write copies here instead of editing targets in place")
     sp.add_argument("--no-backup", action="store_true", help="skip backups when editing in place")
     sp.set_defaults(func=cmd_copy_settings)
