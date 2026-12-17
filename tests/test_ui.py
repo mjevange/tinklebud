@@ -1,0 +1,49 @@
+import io
+import unittest
+
+from tinklebud.ui import UI, Quit
+
+
+def ui(*answers):
+    out = io.StringIO()
+    return UI(answers=list(answers), out=out), out
+
+
+class UITests(unittest.TestCase):
+    def test_menu_number_default_and_retry(self):
+        u, out = ui("", "9", "2")
+        self.assertEqual(u.menu("Pick", ["a", ("b", "the b one")], default=1), 0)
+        self.assertEqual(u.menu("Pick", ["a", "b"]), 1)
+        self.assertIn("pick one of the numbers", out.getvalue())
+        self.assertIn("the b one", out.getvalue())
+
+    def test_menu_quit(self):
+        u, _ = ui("q")
+        with self.assertRaises(Quit):
+            u.menu("Pick", ["a"])
+
+    def test_yes_no(self):
+        u, _ = ui("", "n", "maybe", "y")
+        self.assertTrue(u.yes_no("ok?"))
+        self.assertFalse(u.yes_no("ok?"))
+        self.assertTrue(u.yes_no("ok?", default=False))
+
+    def test_text_default_and_required(self):
+        u, out = ui("", "", "hello")
+        self.assertEqual(u.text("name", default="LG C8"), "LG C8")
+        self.assertEqual(u.text("name"), "hello")
+        self.assertIn("please type an answer", out.getvalue())
+
+    def test_no_colour_when_scripted(self):
+        u, out = ui()
+        u.heading("Hi")
+        self.assertNotIn("\033[", out.getvalue())
+
+    def test_running_out_of_answers_quits(self):
+        u, _ = ui()
+        with self.assertRaises(Quit):
+            u.text("anything")
+
+
+if __name__ == "__main__":
+    unittest.main()
