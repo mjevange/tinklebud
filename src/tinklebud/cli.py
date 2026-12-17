@@ -620,7 +620,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="tinklebud",
         description="Edit RetroTINK profiles and remote-button maps on the SD card.")
     ap.add_argument("--version", action="version", version=f"tinklebud {__version__}")
-    sub = ap.add_subparsers(dest="command", required=True)
+    sub = ap.add_subparsers(dest="command")
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--device", help="RetroTINK model: 6x-ce or 4k (default: detect "
                         "from the card's firmware, then .rt6 = 6X CE)")
@@ -748,8 +748,21 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
+def run_wizard() -> int:
+    """No command given: start the guided wizard."""
+    try:
+        from . import wizard
+    except ImportError:
+        build_parser().print_help()
+        return 0
+    return wizard.main()
+
+
 def main(argv=None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if not getattr(args, "func", None):
+        return run_wizard()
     try:
         return args.func(args)
     except (card.CardError, KeyError, ValueError) as e:
