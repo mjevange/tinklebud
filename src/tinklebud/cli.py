@@ -427,6 +427,75 @@ def cmd_setup(args) -> int:
     return 0
 
 
+def cmd_check(args) -> int:
+    from . import checks
+    from . import setup as su
+    from .profmap import ProfMap
+
+    root = card.find_root(args.card)
+    data = su.load(root)
+    if data is None:
+        print("note: no setup on this card yet, so input/output checks are skipped "
+              "(run: tinklebud setup CARD --detect --save)")
+    model_key = ((data or {}).get("tink") or {}).get("model")
+    model = devices.get(args.device or model_key or (devices.detect(root)[0] or
+                        devices.get(devices.DEFAULT_MODEL)).key)
+    smap = SettingsMap.bundled(model)
+
+    targets, labels = [], {}
+    pm_path = card.profmap_path(root)
+    problems = 0
+    if pm_path.exists():
+        for label, rel in ProfMap.load(pm_path).entries():
+            if not rel:
+                continue
+            p = root / card.PROFILE_DIR / rel
+            if not p.is_file():
+                print(f"{label}: {rel}\n  PROBLEM: file is missing")
+                problems += 1
+                continue
+            labels.setdefault(p, []).append(label)
+            targets.append(p)
+    if args.all:
+        targets += list(card.iter_profiles(root))
+    for extra in args.paths:
+        ep = Path(extra)
+        targets += sorted(x for x in ep.rglob("*") if x.is_file()) if ep.is_dir() else [ep]
+    seen, clean, notes = set(), 0, 0
+    for p in targets:
+        p = p.resolve()
+        if p in seen or not p.is_file():
+            continue
+        seen.add(p)
+        try:
+            prof = Profile.load(p)
+        except ProfileError:
+            continue
+        issues = checks.check_profile(smap, model, data, prof.body, root)
+        if not prof.crc_ok:
+            issues.insert(0, checks.Issue("problem", "checksum doesn't match (corrupt?)"))
+        n_notes = sum(i.level == "note" for i in issues)
+        notes += n_notes
+        shown = issues if args.notes else [i for i in issues if i.level == "problem"]
+        if not issues:
+            clean += 1
+        if not shown:
+            continue
+        try:
+            name = p.relative_to(root.resolve() / card.PROFILE_DIR).as_posix()
+        except ValueError:
+            name = str(p)
+        tag = f"{', '.join(labels.get(p, []))}: " if labels.get(p) else ""
+        print(f"{tag}{name}")
+        for i in shown:
+            print(f"  {i.level.upper()}: {i.text}")
+            problems += i.level == "problem"
+    hint = "" if args.notes or not notes else " (--notes lists them)"
+    print(f"\nchecked {len(seen)} profile(s) for the {model.name}: {clean} clean, "
+          f"{problems} problem(s), {notes} note(s){hint}")
+    return 1 if problems else 0
+
+
 # --- parser -----------------------------------------------------------------------------------
 
 
@@ -514,6 +583,17 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--source", action="append",
                     help="NAME=INPUT, e.g. 'SNES=HD15/RGBS' (repeatable)")
     sp.set_defaults(func=cmd_setup)
+
+    sp = add("check", help="check profiles against your setup (buttons by default)",
+             description="Checks every profile on a button (and power-on), plus any PATHS, for "
+                         "inputs/outputs your setup can't use, BFI that can't switch on, "
+                         "missing mask files and missing button targets.")
+    sp.add_argument("card")
+    sp.add_argument("paths", nargs="*", help="more profiles or folders to check")
+    sp.add_argument("--all", action="store_true", help="check every profile on the card")
+    sp.add_argument("--notes", action="store_true",
+                    help="also list notes (harmless or informational findings)")
+    sp.set_defaults(func=cmd_check)
 
     sp = add("buttons", help="list or change the remote's profile buttons",
                         description="Examples: buttons CARD | buttons CARD set 3 'Folder/P.rt6' | "
