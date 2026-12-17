@@ -10,21 +10,27 @@ scaler can't reach it. It works the same with RetroTINK-4K cards, since both use
 profile format.
 
 - Read any profile as plain settings: `HDR: HDR10 [8-bit]`, `Output Resolution: 1080p120`, …
-- Change settings, or copy chosen settings from one profile to many, and the checksum is fixed
-  for you
+- Change settings, or copy whole groups (your fit, look or colour) from one profile to many,
+  and the checksum is fixed for you
+- Describe your setup once (Tink, TV, consoles), then **check** which profiles won't work with
+  it and **retarget** community packs to it
+- Build comparison rounds with **variants** and map them straight to remote buttons
 - Compare two profiles setting by setting
 - Assign profiles to remote buttons 1–12 and the power-on profile
-- Check every profile on a card, and back the card up before changing it
 
-> **Status:** early (0.1). Settings come from a map measured on an RT4K Pro; the ones listed in
-> [docs/FORMAT.md](docs/FORMAT.md) have been checked on a 6X CE. Keep backups.
+> **Status:** early (0.2). Settings come from a map measured on an RT4K Pro; the ones listed in
+> [docs/FORMAT.md](docs/FORMAT.md) have been checked on a 6X CE, and 6X CE differences (like
+> how BFI is switched) are handled. Keep backups.
+
+New here? Read [docs/CONCEPTS.md](docs/CONCEPTS.md) (what's in a profile) and
+[docs/DIAL-IN.md](docs/DIAL-IN.md) (finding your favourite settings).
 
 ## Install
 
 Python 3.10 or newer, no other dependencies.
 
 ```sh
-git clone https://github.com/<you>/tinklebud.git
+git clone https://github.com/mjevange/tinklebud.git
 cd tinklebud
 pip install .          # or: pipx install .
 ```
@@ -41,6 +47,26 @@ tinklebud backup CARD                      # copy the whole card to ~/tinklebud-
 tinklebud verify CARD                      # every profile's checksum
 tinklebud buttons CARD                     # what buttons 1-12 and power-on load
 ```
+
+### Describe your setup
+
+```sh
+tinklebud setup CARD --detect          # what the card says: Tink model, firmware, the input
+                                       # and output your own saved profiles use
+tinklebud setup CARD --detect --save   # keep it (tinklebud.json on the card)
+tinklebud setup CARD --source "SNES=HD15/RGBS" --output 1080p120 --hdr on   # adjust
+```
+
+Then:
+
+```sh
+tinklebud check CARD                   # profiles on buttons that won't work with your setup
+tinklebud check CARD --all             # every profile on the card
+tinklebud retarget CARD "CARD/profile/Some Pack" --out-dir "CARD/profile/Mine"
+```
+
+`retarget` sets input, output and HDR to your setup (and swaps Triple Buffer sync for Frame)
+and leaves the look and fit alone.
 
 ### Look at a profile
 
@@ -71,11 +97,26 @@ Numbers are clamped to the setting's range.
 Made one profile just right? Copy chosen settings to others:
 
 ```sh
+tinklebud copy-settings "CARD/profile/Mine/Good.rt6" CARD/profile/Trial/*.rt6 --group fit
 tinklebud copy-settings "CARD/profile/Mine/Good.rt6" CARD/profile/Trial/*.rt6 \
-  -k hdmi-output.hdr,hdmi-output.deep-color,hdmi-output.colorimetry,color-correction-setup.saturation
+  -k hdmi-output.hdr,color-correction-setup.saturation
+tinklebud groups                     # fit, look, colour, bfi, sync, sampling, source, display
 ```
 
 Targets are edited in place after a backup, or written to `--out-dir` instead.
+
+### Comparison rounds
+
+```sh
+tinklebud variants "CARD/profile/Mine/Fav.rt6" processing-effects-setup.mask.strength=-6,0,6 \
+  --card CARD --buttons 7-9
+```
+
+One profile per value, each with a single change, mapped to buttons 7–9. Flip between them at
+the TV and keep the winner. See [docs/DIAL-IN.md](docs/DIAL-IN.md).
+
+Handy extra settings: `bfi=On` switches black frame insertion the right way for your model, and
+`mask-file="RGB Masks/Slot Mask Medium RGB.bmp"` picks the mask image.
 
 ### Compare two profiles
 
@@ -83,8 +124,9 @@ Targets are edited in place after a backup, or written to `--out-dir` instead.
 tinklebud diff A.rt6 B.rt6
 ```
 
-Lists every mapped setting that differs, then the byte ranges the map doesn't cover. That's how
-you find unknown settings; see [docs/MAPPING-METHOD.md](docs/MAPPING-METHOD.md).
+Lists every mapped setting that differs, then the byte ranges the map doesn't cover (bytes that
+change on every save are hidden; `--raw` shows them). That's how you find unknown settings; see
+[docs/MAPPING-METHOD.md](docs/MAPPING-METHOD.md).
 
 ### Remote buttons
 
@@ -99,7 +141,8 @@ Then put the card back in the RetroTINK and press the button to try it.
 
 ## Safety
 
-- Nothing is written unless you pass `-o` or `--in-place`.
+- Nothing is written unless you pass `-o`, `--out-dir` or `--in-place` (and `setup` only writes
+  `tinklebud.json`).
 - In-place edits and button changes copy the original to `~/tinklebud-backups/` first. Skip
   that with `--no-backup`.
 - Files are written through a temporary file and renamed into place, after re-checking the CRC.
@@ -130,8 +173,9 @@ tinklebud stands on other people's work:
 - **RetroTINK** for the hardware, and the profile authors whose packs ship on the SD card
   (Wobbling Pixels, FirebrandX, Kuro Houou and others).
 
-tinklebud's own additions are the `prof.map` button-map format, the 6X CE checks, and the
-one-change test-save method.
+tinklebud's own additions are the `prof.map` button-map format, the 6X CE checks and
+differences (BFI byte, mask file field), the setup/check/retarget model, and the one-change
+test-save method.
 
 ## Licence
 

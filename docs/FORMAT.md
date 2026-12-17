@@ -108,6 +108,8 @@ power-on profile from the device menu and reading the file back.
 | `z_power_init_state` | 1 byte; read `01` with OSD/Firmware → Power Control → Auto Power Up Off | observed (meaning of the value unconfirmed) |
 | `*.rbf`, `rt4kup.bin` | Firmware; the device loads its FPGA image from the card at every boot, so it won't start without the card | observed |
 | `._*` | macOS AppleDouble files that ship inside some official card images; not profiles | certain |
+| `tinklebud.json` | TINKleBUD's setup (Tink model, display, sources), written by `tinklebud setup`; the device has no use for it | not yet confirmed harmless on a device |
 
-Files the 6X CE writes are dated 2019-12-31 (it has no clock), which makes your own saves easy
-to spot among stock files.
+Files the 6X CE writes are dated 2020-01-01 00:00 UTC (2019-12-31 in American time zones; it
+has no clock), which makes your own saves easy to spot among stock files. `setup --detect` uses
+this: those saves record the input and output actually in use.
