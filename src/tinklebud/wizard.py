@@ -1,0 +1,272 @@
+"""The guided wizard: `tinklebud` with no command.
+
+It describes your setup (Tink, display, consoles) by asking, after first reading what the card
+already says, then offers the everyday jobs. Every job runs the same code as the matching
+command, so the wizard and the CLI always agree.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from . import card, cli, consoles, devices
+from . import setup as su
+from .settings_map import SettingsMap
+from .ui import UI, Quit
+
+SUBTITLE = "RetroTINK profiles and remote buttons, straight from the SD card"
+
+ROUND_SETTINGS = [
+    ("Mask strength (CRT texture vs brightness)", "processing-effects-setup.mask.strength", "-6,0,6"),
+    ("Scanline strength", "processing-effects-setup.scanline.strength", "15,30,45"),
+    ("Saturation (colour)", "color-correction-setup.saturation", "0,0.15,0.3"),
+    ("HDR brightness (peak nits)", "color-correction-setup.smpte-2084-pq",
+     "1666.7 nits,2000.0 nits,2500.0 nits"),
+    ("Aspect (4:3 or 16:9)", "scaling-crop-setup.aspect-correction", "4:3 (PAR),16:9 (PAR)"),
+    ("Black frame insertion", "bfi", "Off,On"),
+]
+
+
+def main(ui: UI | None = None, candidates=None) -> int:
+    ui = ui or UI()
+    ui.banner(SUBTITLE)
+    try:
+        run(ui, candidates)
+    except Quit:
+        ui.say()
+        ui.note("Bye! Eject the card properly before taking it out.")
+    return 0
+
+
+def run(ui: UI, candidates=None) -> None:
+    root, kind = pick_card(ui, candidates)
+    if kind == "empty":
+        if ui.yes_no(f"{root} is empty. Build a fresh RetroTINK card on it?"):
+            root = fresh_card(ui, root, candidates)
+        else:
+            raise Quit()
+    else:
+        data = su.load(root)
+        if data and data.get("pending_output_test"):
+            from . import outputtest
+            outputtest.resume(ui, root, data)
+        choice = ui.menu("What are we doing?", [
+            ("Set up / update this card (auto-detect)", "reads the card first, you confirm"),
+            ("Set up / update this card (manual)", "answer every question yourself"),
+            ("Build a fresh card on another, empty card", "stock image + firmware, optional copy of your profiles"),
+            ("Skip setup: go to the jobs menu", ""),
+        ])
+        if choice == 2:
+            target, _ = pick_card(ui, candidates, want="empty")
+            root = fresh_card(ui, target, candidates, old=root)
+        elif choice in (0, 1):
+            if ui.yes_no("Back up the whole card first? (recommended)"):
+                ui.ok(f"backed up to {card.backup(root)}")
+            setup_flow(ui, root, auto=(choice == 0))
+    jobs(ui, root)
+
+
+# --- picking a card ----------------------------------------------------------------------------
+
+def pick_card(ui: UI, candidates=None, want: str | None = None):
+    found = card.find_cards(candidates)
+    if want:
+        found = [(p, k) for p, k in found if k == want]
+    ui.heading("Choose the SD card")
+    labels = [(str(p), "RetroTINK card" if k == "retrotink" else "empty card") for p, k in found]
+    labels.append(("Type a folder path", "e.g. where your card is mounted"))
+    i = ui.menu("Which card?", labels)
+    if i < len(found):
+        return found[i]
+    while True:
+        p = ui.path("Card folder")
+        kind = card.classify(p)
+        if kind == "retrotink":
+            return card.find_root(p), kind
+        if kind == "empty":
+            return p, kind
+        ui.warn("that folder is neither a RetroTINK card nor empty")
+
+
+# --- fresh card -------------------------------------------------------------------------------
+
+def fresh_card(ui: UI, target: Path, candidates=None, old: Path | None = None) -> Path:
+    from . import fresh
+    ui.heading("Build a fresh card")
+    ui.note("TINKleBUD never formats: the card must already be formatted (FAT32) and empty.")
+    model = devices.get(["6x-ce", "4k"][ui.menu("Which RetroTINK?", ["RetroTINK 6X CE", "RetroTINK-4K"])])
+    if old is None:
+        cards = [p for p, k in card.find_cards(candidates) if k == "retrotink"]
+        old = cards[0] if cards else None
+    fw_opts = [("Latest firmware (recommended)", "downloaded from RetroTINK; install with the Reset button")]
+    if old:
+        fw_opts.append((f"Same firmware as {old}", "your RetroTINK boots it as is"))
+    fw_opts.append(("Keep the stock image's firmware", "only if you know your RetroTINK runs it"))
+    pick = ui.menu("Firmware", fw_opts)
+    firmware = "latest" if pick == 0 else (str(old) if old and pick == 1 else "image")
+    carry = old if old and ui.yes_no(f"Copy your own profiles, buttons and setup from {old}?") else None
+    res = fresh.build(target, model_key=model.key, firmware=firmware, carry_from=carry, say=ui.note)
+    ui.ok(f"fresh card ready: {res.image}, firmware {res.firmware}")
+    if res.update_method:
+        ui.say("If your RetroTINK runs a different firmware version, or you're not sure, install with "
+               "the Reset button:")
+        from .firmware import UPDATE_STEPS
+        for n, step in enumerate(UPDATE_STEPS["reset"], 1):
+            ui.say(f"  {n}. {step}")
+    if not carry and ui.yes_no("Set up this card for your console and TV now?"):
+        setup_flow(ui, target, auto=False, model=model)
+    return target
+
+
+# --- setup ------------------------------------------------------------------------------------
+
+def setup_flow(ui: UI, root: Path, auto: bool, model=None) -> dict:
+    data = su.load(root) or su.empty()
+    found = su.detect(root, lambda m: SettingsMap.bundled(m)) if auto else None
+
+    ui.heading("Your RetroTINK")
+    if model is None and found and found["model"]:
+        model = devices.get(found["model"])
+        if not ui.yes_no(f"Detected {model.name}, firmware {found['firmware']}. Correct?"):
+            model = None
+    if model is None:
+        model = devices.get(["6x-ce", "4k"][ui.menu("Which RetroTINK?", ["RetroTINK 6X CE", "RetroTINK-4K"])])
+    data["tink"] = {"model": model.key}
+    if found and found["model"] == model.key:
+        data["tink"].update(firmware=found["firmware"], detected_from=found["firmware_file"])
+
+    ui.heading("Your consoles")
+    sources = []
+    seen_inputs = [i for i, _ in found["inputs"].most_common() if i] if found else []
+    for inp in seen_inputs:
+        ui.say(f"Your saved profiles use the input {inp}.")
+        src = ask_source(ui, model, only_input=inp)
+        if src:
+            sources.append(src)
+    if not sources or ui.yes_no("Add another console?", default=False):
+        while True:
+            src = ask_source(ui, model)
+            if src:
+                sources.append(src)
+            if not ui.yes_no("Add another console?", default=False):
+                break
+    data["sources"] = sources
+
+    ui.heading("Your TV")
+    disp = data.get("display") or {}
+    disp["name"] = ui.text("TV name (optional)", default=disp.get("name") or "", required=False)
+    smap = SettingsMap.bundled(model)
+    outputs = [v for v, _ in smap.get("hdmi-output.output-resolution").codec.values
+               if v not in model.no_outputs and not v.startswith("Custom")]
+    seen_out = [o for o, _ in found["outputs"].most_common() if o in outputs] if found else []
+    if seen_out and ui.yes_no(f"Your saved profiles output {seen_out[0]}. Use that?"):
+        disp["output"] = seen_out[0]
+    else:
+        ui.note("120 Hz modes have the lowest lag and allow BFI; 60 Hz modes work on almost any TV.")
+        disp["output"] = outputs[ui.menu("Output resolution", outputs,
+                                         default=outputs.index("1080p60") + 1 if "1080p60" in outputs else 1)]
+    disp["accepts"] = sorted(set(disp.get("accepts") or []) | {disp["output"]})
+    disp["hdr"] = "HDR10 [8-bit]" if ui.yes_no("Does your TV do HDR?", default=True) else "Off"
+    data["display"] = disp
+    path = su.save(root, data)
+    ui.ok(f"setup saved ({path.name})")
+    if ui.yes_no("Test other outputs on your TV? (puts test profiles on spare buttons)", default=False):
+        from . import outputtest
+        outputtest.start(ui, root, data, model)
+    return data
+
+
+def ask_source(ui: UI, model, only_input: str | None = None) -> dict | None:
+    keys = [k for k, _ in consoles.consoles()
+            if not only_input or any(o.input == only_input for o in consoles.options(k, model))]
+    names = [consoles.name(k) for k in keys] + ["Other / not listed"]
+    i = ui.menu("Which console" + (" is that?" if only_input else "?"), names)
+    if i < len(keys):
+        key, console_name = keys[i], consoles.name(keys[i])
+        opts = consoles.options(key, model)
+    else:
+        key, console_name = "other", ui.text("Console name", default="My console")
+        opts = consoles.all_connections(model)
+    if only_input:
+        opts = [o for o in opts if o.input == only_input] or opts
+    if len(opts) == 1:
+        o = opts[0]
+        ui.ok(f"{o.label} → input {o.input}" + (f" ({o.note})" if o.note else ""))
+    else:
+        o = opts[ui.menu("How is it connected?", [(x.label, x.note) for x in opts])]
+    return {"name": console_name, "console": key, "connection": o.connection, "input": o.input}
+
+
+# --- everyday jobs ----------------------------------------------------------------------------
+
+def jobs(ui: UI, root: Path) -> None:
+    while True:
+        i = ui.menu("What next?", [
+            ("Check my buttons", "find profiles that won't work with your setup"),
+            ("Fit a profile pack to my setup", "copies with your input/output, same look"),
+            ("Set a remote button or the power-on profile", ""),
+            ("Make a comparison round on spare buttons", "one setting, a few values, flip at the TV"),
+            ("Test TV outputs", "find which output modes your TV accepts"),
+            ("Show my setup", ""),
+            ("Done", ""),
+        ], default=7)
+        if i == 0:
+            cli.main(["check", str(root)])
+        elif i == 1:
+            fit_pack(ui, root)
+        elif i == 2:
+            set_button(ui, root)
+        elif i == 3:
+            comparison_round(ui, root)
+        elif i == 4:
+            from . import outputtest
+            data = su.load(root) or {}
+            outputtest.start(ui, root, data, devices.get((data.get("tink") or {}).get("model") or devices.DEFAULT_MODEL))
+        elif i == 5:
+            cli.main(["setup", str(root)])
+        else:
+            ui.note("Eject the card properly before taking it out.")
+            return
+
+
+def _profile_path(ui: UI, root: Path, question: str, want_dir: bool = False) -> Path:
+    base = root / card.PROFILE_DIR
+    ui.note(f"Paths are inside {base}; Tab completes.")
+    while True:
+        rel = ui.text(question)
+        p = Path(rel).expanduser()
+        p = p if p.is_absolute() else base / rel
+        if (p.is_dir() if want_dir else p.is_file()):
+            return p
+        ui.warn(f"not found: {p}")
+
+
+def fit_pack(ui: UI, root: Path) -> None:
+    if not su.load(root):
+        ui.warn("set up the card first (console and TV)")
+        return
+    src = _profile_path(ui, root, "Pack folder or profile (e.g. _CRT Emulation/CRT TV and PVM Emulation by Kuro Houou)")
+    out = ui.text("Save the fitted copies in (inside profile/)", default="_Fitted")
+    cli.main(["retarget", str(root), str(src), "--out-dir", str(root / card.PROFILE_DIR / out)])
+
+
+def set_button(ui: UI, root: Path) -> None:
+    cli.main(["buttons", str(root)])
+    which = ui.text("Button (1-12, or power-on)")
+    if ui.yes_no("Clear it instead of setting a profile?", default=False):
+        cli.main(["buttons", str(root), "clear", which])
+        return
+    prof = _profile_path(ui, root, "Profile")
+    cli.main(["buttons", str(root), "set", which, str(prof)])
+
+
+def comparison_round(ui: UI, root: Path) -> None:
+    base = _profile_path(ui, root, "Profile to vary")
+    i = ui.menu("Which setting?", [label for label, _, _ in ROUND_SETTINGS])
+    _label, key, default = ROUND_SETTINGS[i]
+    values = ui.text("Values, comma-separated", default=default)
+    n = len([v for v in values.split(",") if v.strip()])
+    first = ui.text("First spare button", default=str(max(1, 13 - n)))
+    buttons = f"{first}-{int(first) + n - 1}"
+    cli.main(["variants", str(base), f"{key}={values}", "--card", str(root), "--buttons", buttons])
+    ui.ok(f"loaded onto buttons {buttons}: flip between them at the TV")
