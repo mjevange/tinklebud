@@ -496,6 +496,63 @@ def cmd_check(args) -> int:
     return 1 if problems else 0
 
 
+def cmd_retarget(args) -> int:
+    from . import checks
+    from . import setup as su
+
+    root = card.find_root(args.card)
+    data = su.load(root)
+    if not data:
+        raise ValueError("no setup on this card yet: run 'tinklebud setup CARD --detect --save' first")
+    sources = data.get("sources") or []
+    if args.source:
+        chosen = [s for s in sources if s["name"].lower() == args.source.lower()]
+        if not chosen:
+            raise ValueError(f"no source named '{args.source}' (have: {', '.join(s['name'] for s in sources)})")
+        source = chosen[0]
+    elif len({s["input"] for s in sources}) == 1:
+        source = sources[0]
+    else:
+        raise ValueError("several sources in the setup; pick one with --source NAME")
+    model = devices.get(args.device or (data.get("tink") or {}).get("model") or devices.DEFAULT_MODEL)
+    smap = SettingsMap.bundled(model)
+    disp = data.get("display") or {}
+    wanted = [("main-menu.input-source", source["input"])]
+    if disp.get("output"):
+        wanted.append(("hdmi-output.output-resolution", disp["output"]))
+    if disp.get("hdr"):
+        wanted.append(("hdmi-output.hdr", disp["hdr"]))
+
+    files = []
+    for spec in args.profiles:
+        sp_ = Path(spec)
+        if sp_.is_dir():
+            files += [(f, f.relative_to(sp_.parent)) for f in sorted(sp_.rglob("*"))
+                      if f.is_file() and f.suffix.lower() in (".rt4", ".rt6") and not f.name.startswith("._")]
+        else:
+            files.append((sp_, Path(sp_.name)))
+    if not files:
+        raise ValueError("no profiles given")
+    for f, rel in files:
+        p = _load(str(f))
+        changes = []
+        for key, value in wanted:
+            s = smap.get(key)
+            before = s.decode(p.body)
+            if before != value:
+                s.encode(p.body, value)
+                changes.append(f"{key.split('.')[-1]} {before} -> {value}")
+        sync = smap.get("hdmi-output.sync-lock")
+        if sync.decode(p.body) == checks.STRIPLE:
+            sync.encode(p.body, "Frame")
+            changes.append("sync-lock Triple Buffer -> Frame")
+        out = None if args.in_place else str(Path(args.out_dir) / rel)
+        if args.in_place or changes or args.out_dir:
+            written = _save(p, str(f), out, args.in_place, args.no_backup)
+            print(f"{written}: {'; '.join(changes) or 'already matched'}")
+    return 0
+
+
 # --- parser -----------------------------------------------------------------------------------
 
 
@@ -594,6 +651,19 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--notes", action="store_true",
                     help="also list notes (harmless or informational findings)")
     sp.set_defaults(func=cmd_check)
+
+    sp = add("retarget", help="make profiles match your setup (input, output, HDR, sync)",
+             description="Writes copies of profiles with your setup's input, output and HDR, and "
+                         "Triple Buffer replaced by Frame so BFI can work. Look and fit are kept. "
+                         "Folders are processed recursively and keep their structure.")
+    sp.add_argument("card", help="the card whose setup (tinklebud.json) to use")
+    sp.add_argument("profiles", nargs="+", help="profiles or folders")
+    dest = sp.add_mutually_exclusive_group(required=True)
+    dest.add_argument("--out-dir", help="write the retargeted copies here")
+    dest.add_argument("--in-place", action="store_true", help="overwrite (backs each up first)")
+    sp.add_argument("--source", help="which setup source to target (if there are several)")
+    sp.add_argument("--no-backup", action="store_true", help="skip backups with --in-place")
+    sp.set_defaults(func=cmd_retarget)
 
     sp = add("buttons", help="list or change the remote's profile buttons",
                         description="Examples: buttons CARD | buttons CARD set 3 'Folder/P.rt6' | "
