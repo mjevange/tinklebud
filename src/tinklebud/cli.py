@@ -612,6 +612,56 @@ def cmd_variants(args) -> int:
     return 0
 
 
+def _print_steps(method: str) -> None:
+    from . import firmware as fw
+    title = {"menu": "Update from the menu", "reset": "Update with the Reset button"}[method]
+    print(f"\n{title}:")
+    for i, step in enumerate(fw.UPDATE_STEPS[method], 1):
+        print(f"  {i}. {step}")
+
+
+def cmd_firmware(args) -> int:
+    from . import firmware as fw
+
+    root = Path(args.card).expanduser()
+    if not root.is_dir():
+        raise ValueError(f"{root} isn't a folder")
+    model, version, evidence = devices.detect(root)
+    have = fw.card_firmware(root)
+    print(f"Card {root}:")
+    print(f"  firmware files: {', '.join(have['rbf']) or 'none'}"
+          f"{'' if have['updater'] else ' (no rt4kup.bin)'}")
+    if model:
+        print(f"  newest for {model.name}: {version} ({evidence})")
+    if not (args.latest or args.source):
+        return 0
+    if args.source:
+        files = fw.firmware_files_in(Path(args.source).expanduser())
+        label = args.source
+    else:
+        rels = fw.releases(args.channel)
+        if not rels:
+            raise ValueError("couldn't find any releases on RetroTINK's page")
+        rel = rels[0]
+        print(f"Latest {args.channel} firmware: {rel.version} ({rel.date})")
+        data = fw.fetch(rel.url)
+        fw.verify(data, rel.sha256)
+        print(f"  downloaded and checked against RetroTINK's SHA-256" if rel.sha256 else "  downloaded")
+        files = fw.firmware_files_in(data)
+        label = rel.version
+    had_bitstream = bool(have["rbf"])
+    written = fw.install_firmware(files, root)
+    print(f"Installed {label} onto the card: {', '.join(written)} (older .rbf files kept)")
+    if had_bitstream:
+        print("\nThe card still has the firmware your RetroTINK boots from, so you can update from "
+              "the menu. The Reset-button method works too.")
+        _print_steps("menu")
+    else:
+        print("\nThis card had no firmware your RetroTINK can boot from, so use the Reset button.")
+        _print_steps("reset")
+    return 0
+
+
 # --- parser -----------------------------------------------------------------------------------
 
 
@@ -735,6 +785,18 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--buttons", help="buttons to map them to, e.g. 7-12 or 7,9,11")
     sp.add_argument("--no-backup", action="store_true", help="don't back up prof.map first")
     sp.set_defaults(func=cmd_variants)
+
+    sp = add("firmware", help="show the card's firmware, or put new firmware on it",
+             description="Downloads firmware from RetroTINK's own release page (checked against "
+                         "its published SHA-256), or copies it from a zip or folder, and explains "
+                         "how to install it on the RetroTINK.")
+    sp.add_argument("card")
+    src = sp.add_mutually_exclusive_group()
+    src.add_argument("--latest", action="store_true", help="download the newest release")
+    src.add_argument("--from", dest="source", help="a release zip, or a folder/card to copy from")
+    sp.add_argument("--channel", choices=["experimental", "stable"], default="experimental",
+                    help="release page to use (the 6X CE is only on experimental; default)")
+    sp.set_defaults(func=cmd_firmware)
 
     sp = add("buttons", help="list or change the remote's profile buttons",
                         description="Examples: buttons CARD | buttons CARD set 3 'Folder/P.rt6' | "
