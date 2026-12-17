@@ -55,6 +55,13 @@ decodes matched what the device's menu showed.
 "+ mode" settings are kept once per input mode; on the 6X CE a console on the HD-15 RGB input
 uses mode 2 (CP 240p). Re-saving a profile with no changes leaves every mapped setting as it was.
 
+**Black frame insertion differs on the 6X CE.** In Cruller's RT4K map, body 616 is BFI
+"Strobe" and body 680 is "Blur". On a 6X CE (fw 1.99.29) the menu's Strobe and Blur switch
+on and off together, and **only body 680 changes** (0 = Off, 1 = On); body 616 stays as it
+was and has no visible effect. So on the 6X CE, BFI is turned on by writing
+`black-frame-insertion-setup.blur=1`. BFI is also unavailable (Strobe shows N/A) while
+**Sync Lock** is set to Triple Buffer; Frame or Gen allows it.
+
 **Write: TINKleBUD edited it, the device loaded it**
 
 | Edit | Result on a 6X CE |
