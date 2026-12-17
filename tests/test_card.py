@@ -19,6 +19,19 @@ class CardTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_classify_and_find_cards(self):
+        empty = Path(self.tmp.name) / "BLANK"
+        (empty / "System Volume Information").mkdir(parents=True)
+        other = Path(self.tmp.name) / "PHOTOS"
+        other.mkdir()
+        (other / "a.jpg").write_bytes(b"")
+        (self.root / "rt6x_199290.rbf").write_bytes(b"")
+        self.assertEqual(card.classify(self.root), "retrotink")
+        self.assertEqual(card.classify(empty), "empty")
+        self.assertEqual(card.classify(other), "other")
+        found = card.find_cards([self.root, empty, other])
+        self.assertEqual([(p.name, k) for p, k in found], [("SDCARD", "retrotink"), ("BLANK", "empty")])
+
     def test_find_root_from_inside(self):
         self.assertEqual(card.find_root(self.root / "profile" / "Sub"), self.root.resolve())
 

@@ -18,6 +18,59 @@ class CardError(Exception):
     pass
 
 
+# Entries a freshly formatted card may already contain.
+_SYSTEM_ENTRIES = {"System Volume Information", ".Trashes", ".fseventsd", ".Spotlight-V100",
+                   "lost+found", "$RECYCLE.BIN", ".DS_Store"}
+
+
+def mount_candidates() -> list:
+    """Folders where removable media get mounted on Linux, macOS and Windows."""
+    import os
+    import string
+    user = os.environ.get("USER") or os.environ.get("USERNAME") or ""
+    patterns = [Path("/run/media") / user, Path("/media") / user, Path("/media"), Path("/mnt")]
+    out = []
+    for base in patterns:
+        if base.is_dir():
+            out += [p for p in sorted(base.iterdir()) if p.is_dir() and p not in patterns]
+    vols = Path("/Volumes")
+    if vols.is_dir():
+        out += [p for p in sorted(vols.iterdir()) if p.is_dir() and not p.is_symlink()]
+    if os.name == "nt":
+        out += [Path(f"{d}:\\") for d in string.ascii_uppercase[3:] if Path(f"{d}:\\").exists()]
+    seen, unique = set(), []
+    for p in out:
+        if p not in seen:
+            seen.add(p)
+            unique.append(p)
+    return unique
+
+
+def classify(path: Path) -> str:
+    """'retrotink' (a RetroTINK card), 'empty' (nothing but system files), or 'other'."""
+    try:
+        entries = [e for e in Path(path).iterdir() if e.name not in _SYSTEM_ENTRIES]
+    except OSError:
+        return "other"
+    if not entries:
+        return "empty"
+    names = {e.name.lower() for e in entries}
+    if (Path(path) / PROFILE_DIR).is_dir() and (
+            "rt4kup.bin" in names or any(n.endswith(".rbf") for n in names)):
+        return "retrotink"
+    return "other"
+
+
+def find_cards(candidates=None) -> list:
+    """[(path, kind)] for mounted volumes that are RetroTINK cards or empty (fresh-card ready)."""
+    found = []
+    for p in (mount_candidates() if candidates is None else candidates):
+        kind = classify(p)
+        if kind in ("retrotink", "empty"):
+            found.append((p, kind))
+    return found
+
+
 def find_root(path: str | Path) -> Path:
     """The card root: the given folder or the nearest parent with a profile/ folder."""
     p = Path(path).expanduser().resolve()
