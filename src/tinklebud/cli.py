@@ -327,6 +327,106 @@ def cmd_buttons(args) -> int:
     return 0
 
 
+def _print_setup(data: dict) -> None:
+    tink, disp = data.get("tink") or {}, data.get("display") or {}
+    model = devices.MODELS.get(tink.get("model", ""))
+    print(f"  Tink:    {model.name if model else '(not set)'}"
+          + (f", firmware {tink['firmware']}" if tink.get("firmware") else ""))
+    print(f"  Display: {disp.get('name') or '(unnamed)'}; output {disp.get('output') or '(not set)'}"
+          f"; accepts {', '.join(disp.get('accepts') or []) or '(not set)'}"
+          f"; HDR {disp.get('hdr') or '(not set)'}")
+    sources = data.get("sources") or []
+    if not sources:
+        print("  Sources: (none)")
+    for s in sources:
+        extra = " / ".join(x for x in (s.get("console"), s.get("connection")) if x)
+        print(f"  Source:  {s['name']}: input {s['input']}" + (f" ({extra})" if extra else ""))
+
+
+def _pick(smap, key, text, what):
+    try:
+        return _parse_value(smap.get(key), text)
+    except ValueError:
+        values = " | ".join(v for v, _ in smap.get(key).codec.values)
+        raise ValueError(f"{what} '{text}' isn't one of: {values}") from None
+
+
+def cmd_setup(args) -> int:
+    from . import setup as su
+
+    root = card.find_root(args.card)
+    data = su.load(root)
+    existed = data is not None
+    data = data or su.empty()
+    if args.detect:
+        found = su.detect(root, lambda m: SettingsMap.bundled(m))
+        print("Found on the card:")
+        print(f"  firmware: {found['firmware_file'] or 'none'}"
+              + (f" -> {found['model_name']} {found['firmware']}" if found["model"] else ""))
+        print(f"  profiles saved by the Tink: {found['saved']} (these show your real input/output); "
+              f"on buttons or saved: {len(found['profiles'])}")
+        for label in ("inputs", "outputs", "hdr"):
+            seen = ", ".join(f"{k} x{n}" for k, n in found[label].most_common() if k) or "-"
+            print(f"  {label} used: {seen}")
+        for name, value in found["flags"].items():
+            print(f"  {name}: {value}")
+        proposed = su.proposal(found)
+        for part in ("tink", "display"):
+            for k, v in proposed[part].items():
+                data[part].setdefault(k, v)
+        if not data["sources"]:
+            data["sources"] = proposed["sources"]
+
+    flags = any(x is not None for x in (args.tink, args.output, args.accepts, args.hdr,
+                                         args.display_name)) or bool(args.source)
+    model_key = (data.get("tink") or {}).get("model") or devices.DEFAULT_MODEL
+    if args.tink:
+        if args.tink == "auto":
+            model, version, evidence = devices.detect(root)
+            if not model:
+                raise ValueError("no firmware file on the card to detect from; pass --tink 6x-ce or 4k")
+            data["tink"] = {"model": model.key, "firmware": version, "detected_from": evidence}
+        else:
+            data["tink"] = {"model": devices.get(args.tink).key}
+        model_key = data["tink"]["model"]
+    model = devices.get(model_key)
+    smap = SettingsMap.bundled(model)
+    disp = data["display"]
+    if args.display_name is not None:
+        disp["name"] = args.display_name
+    if args.accepts is not None:
+        disp["accepts"] = [_pick(smap, "hdmi-output.output-resolution", a.strip(), "output")
+                           for a in args.accepts.split(",") if a.strip()]
+    if args.output is not None:
+        disp["output"] = _pick(smap, "hdmi-output.output-resolution", args.output, "output")
+        disp.setdefault("accepts", [])
+        if disp["output"] not in disp["accepts"]:
+            disp["accepts"].append(disp["output"])
+    for out in [disp.get("output")] + list(disp.get("accepts") or []):
+        if out and out in model.no_outputs:
+            raise ValueError(f"the {model.name} can't output {out}")
+    if args.hdr is not None:
+        aliases = {"on": "HDR10 [8-bit]", "off": "Off", "hdr10": "HDR10 [8-bit]", "hlg": "HLG [8-bit]"}
+        disp["hdr"] = _pick(smap, "hdmi-output.hdr", aliases.get(args.hdr.lower(), args.hdr), "HDR")
+    for spec in args.source or []:
+        name, sep, inp = spec.partition("=")
+        if not sep or not name.strip():
+            raise ValueError(f"--source '{spec}' should look like NAME=INPUT, e.g. SNES=HD15/RGBS")
+        entry = {"name": name.strip(), "input": _pick(smap, "main-menu.input-source", inp.strip(), "input"),
+                 "console": "", "connection": ""}
+        # replace a source of the same name, and an auto-named one ("source N") on the same input
+        data["sources"] = [s for s in data["sources"] if s["name"] != entry["name"] and not (
+            s["name"].startswith("source ") and s["input"] == entry["input"])] + [entry]
+
+    print(f"Setup for {root}:" + ("" if existed or flags or args.detect else " (none yet)"))
+    _print_setup(data)
+    if flags or args.save:
+        print(f"saved {su.save(root, data)}")
+    elif args.detect:
+        print("not saved: add --save to keep this, or adjust it with --output/--hdr/--source")
+    return 0
+
+
 # --- parser -----------------------------------------------------------------------------------
 
 
@@ -397,6 +497,23 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--out-dir", help="write copies here instead of editing targets in place")
     sp.add_argument("--no-backup", action="store_true", help="skip backups when editing in place")
     sp.set_defaults(func=cmd_copy_settings)
+
+    sp = add("setup", help="show or set your setup: Tink model, display output, sources",
+             description="The setup (tinklebud.json on the card) says what profiles must match: "
+                         "the Tink model, what your TV accepts, and how each console connects.")
+    sp.add_argument("card")
+    sp.add_argument("--detect", action="store_true",
+                    help="propose a setup from the card: firmware, and the inputs/outputs your "
+                         "own saved profiles use")
+    sp.add_argument("--save", action="store_true", help="save what --detect proposed")
+    sp.add_argument("--tink", help="auto (from firmware on the card), 6x-ce or 4k")
+    sp.add_argument("--display-name", help="a name for your TV, e.g. 'LG C8'")
+    sp.add_argument("--output", help="the output resolution to use, e.g. 1080p120")
+    sp.add_argument("--accepts", help="all outputs your TV accepts, comma-separated")
+    sp.add_argument("--hdr", help="on, off, hdr10 or hlg")
+    sp.add_argument("--source", action="append",
+                    help="NAME=INPUT, e.g. 'SNES=HD15/RGBS' (repeatable)")
+    sp.set_defaults(func=cmd_setup)
 
     sp = add("buttons", help="list or change the remote's profile buttons",
                         description="Examples: buttons CARD | buttons CARD set 3 'Folder/P.rt6' | "
