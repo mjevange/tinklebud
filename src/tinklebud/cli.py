@@ -553,6 +553,63 @@ def cmd_retarget(args) -> int:
     return 0
 
 
+def _button_list(spec: str) -> list:
+    """'7-12' or '7,8,9' -> [7, 8, …]."""
+    out = []
+    for part in spec.split(","):
+        a, sep, b = part.strip().partition("-")
+        out += list(range(int(a), int(b) + 1)) if sep else [int(a)]
+    if any(not 1 <= n <= 12 for n in out):
+        raise ValueError("buttons are 1-12")
+    return out
+
+
+def cmd_variants(args) -> int:
+    from .profmap import ProfMap
+
+    smap = _smap(args, args.base)
+    base = _load(args.base)
+    bp = Path(args.base)
+    out_dir = Path(args.out_dir) if args.out_dir else bp.parent / f"{bp.stem} variants"
+    made = []
+    for spec in args.changes:
+        key, sep, values = spec.partition("=")
+        if not sep:
+            raise ValueError(f"'{spec}' should look like key=value1,value2,...")
+        s = smap.get(key.strip())
+        for text in [v.strip() for v in values.split(",") if v.strip()]:
+            p = base.copy()
+            value = _parse_value(s, text)
+            for el in (_target_modes(smap, p.body, args.mode) if s.per_mode else [0]):
+                s.encode(p.body, value, el)
+            label = str(s.decode(p.body, (_target_modes(smap, p.body, args.mode)[0]
+                                          if s.per_mode else 0))).replace("/", "-")
+            short = s.key.split(".", 1)[-1].replace(".", " ")  # e.g. "mask strength"
+            name = f"{bp.stem} {short} {label}{bp.suffix}"
+            target = out_dir / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            card.write_profile(p, target)
+            made.append(target)
+            print(f"  {target.name}")
+    print(f"wrote {len(made)} variant(s) to {out_dir}")
+    if args.buttons:
+        if not args.card:
+            raise ValueError("--buttons needs --card CARD")
+        root = card.find_root(args.card)
+        slots = _button_list(args.buttons)
+        if len(made) > len(slots):
+            raise ValueError(f"{len(made)} variants but only {len(slots)} button(s) given")
+        pm_path = card.profmap_path(root)
+        pm = ProfMap.load(pm_path) if pm_path.exists() else ProfMap()
+        if pm_path.exists() and not args.no_backup:
+            print(f"  backup: {card.backup_file(pm_path)}")
+        for n, target in zip(slots, made):
+            pm.set(n - 1, card.relative_profile_path(root, target))
+            print(f"  button {n}: {target.name}")
+        card.atomic_write(pm_path, pm.to_bytes())
+    return 0
+
+
 # --- parser -----------------------------------------------------------------------------------
 
 
@@ -664,6 +721,18 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--source", help="which setup source to target (if there are several)")
     sp.add_argument("--no-backup", action="store_true", help="skip backups with --in-place")
     sp.set_defaults(func=cmd_retarget)
+
+    sp = add("variants", help="make one profile per value, for side-by-side comparison",
+             description="Example: tinklebud variants 'KV.rt6' processing-effects-setup.mask.strength=-6,0,6 "
+                         "--card CARD --buttons 7-9   (one change per variant)")
+    sp.add_argument("base", help="the profile to vary")
+    sp.add_argument("changes", nargs="+", metavar="key=v1,v2,...")
+    sp.add_argument("--out-dir", help="where to write (default: '<base> variants' next to it)")
+    sp.add_argument("--mode", type=int, help="only this input mode (per-mode settings)")
+    sp.add_argument("--card", help="the card, to map the variants to buttons")
+    sp.add_argument("--buttons", help="buttons to map them to, e.g. 7-12 or 7,9,11")
+    sp.add_argument("--no-backup", action="store_true", help="don't back up prof.map first")
+    sp.set_defaults(func=cmd_variants)
 
     sp = add("buttons", help="list or change the remote's profile buttons",
                         description="Examples: buttons CARD | buttons CARD set 3 'Folder/P.rt6' | "
