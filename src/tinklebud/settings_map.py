@@ -28,6 +28,16 @@ from typing import Any
 # list that was sampled with them (Scaling Mode) is matched and written without them.
 _DERIVED = (0xCA8, 0xCC4)
 
+# Unmapped bytes that change on every save without any setting changing: the derived scaler
+# factors above, and measurements of the input taken at save time (refresh rate, audio rate…)
+# near the end of the body. diff hides these unless asked.
+SAVE_TIME_FROM = 22500
+
+
+def is_save_noise(offset: int) -> bool:
+    return _DERIVED[0] <= offset < _DERIVED[1] or offset >= SAVE_TIME_FROM
+
+
 _NUM_RE = re.compile(r"^([+-]?\d+(?:\.\d+)?)\s*[a-z%/]*(?:\s*\(.*\))?$", re.I)
 
 

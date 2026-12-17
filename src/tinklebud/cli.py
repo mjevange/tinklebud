@@ -8,7 +8,7 @@ from pathlib import Path
 
 from . import __version__, card, devices
 from .profile import Profile, ProfileError
-from .settings_map import SettingsMap
+from .settings_map import SettingsMap, is_save_noise
 
 # Input-mode names, from Cruller's editor.js (itself from PIPe's RT4K Profiler).
 MODE_NAMES = {
@@ -175,13 +175,22 @@ def cmd_diff(args) -> int:
                 where = f" [{mode_name(el)}]" if s.per_mode else ""
                 print(f"  {s.key}{where}: {va}  ->  {vb}")
                 changed += 1
-    unmapped = _diff_ranges(a.body, b.body, smap.covered())
+    covered = smap.covered()
+    hidden = 0
+    if not args.raw:
+        noise = {i for i in range(min(len(a.body), len(b.body)))
+                 if i not in covered and is_save_noise(i)}
+        hidden = len(_diff_ranges(a.body, b.body, covered - noise)) - len(
+            _diff_ranges(a.body, b.body, covered | noise))
+        covered = covered | noise
+    unmapped = _diff_ranges(a.body, b.body, covered)
     if unmapped:
         print(f"\nbytes the map doesn't cover that differ (body offsets; file offset = +128):")
         for lo, hi in unmapped:
             span = f"{lo}" if lo == hi else f"{lo}-{hi}"
             print(f"  {span}: {a.body[lo:hi + 1].hex()} -> {b.body[lo:hi + 1].hex()}")
-    print(f"\n{changed} mapped setting(s) differ, {len(unmapped)} unmapped byte range(s) differ")
+    note = f" ({hidden} more that change on every save hidden; --raw shows them)" if hidden else ""
+    print(f"\n{changed} mapped setting(s) differ, {len(unmapped)} unmapped byte range(s) differ{note}")
     return 0
 
 
@@ -360,6 +369,9 @@ def build_parser() -> argparse.ArgumentParser:
     sp = add("diff", help="compare two profiles setting by setting")
     sp.add_argument("a")
     sp.add_argument("b")
+    sp.add_argument("--raw", action="store_true",
+                    help="also show bytes that change on every save (scaler factors, "
+                         "save-time measurements)")
     sp.set_defaults(func=cmd_diff)
 
     sp = add("set", help="change settings in a profile",

@@ -59,6 +59,17 @@ class CliTests(unittest.TestCase):
         self.assertEqual(MAP.get("hdmi-output.hdr").decode(copied.body), "HDR10 [8-bit]")
         self.assertEqual(Profile.load(dst).body[592], 0)  # original untouched
 
+    def test_diff_hides_save_noise_unless_raw(self):
+        noisy = Profile.load(self.src)
+        noisy.body[22600] ^= 0xFF  # a save-time measurement byte
+        other = self.dir / "noisy.rt6"
+        other.write_bytes(noisy.to_bytes())
+        _, quiet = run("diff", self.src, other)
+        self.assertIn("1 more that change on every save hidden", quiet)
+        self.assertNotIn("22600:", quiet)
+        _, raw = run("diff", self.src, other, "--raw")
+        self.assertIn("22600:", raw)
+
     def test_diff_reports_setting(self):
         other = self.dir / "o.rt6"
         run("set", self.src, "hdmi-output.hdr=off", "-o", other)
