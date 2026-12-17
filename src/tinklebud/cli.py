@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import __version__, card
+from . import __version__, card, devices
 from .profile import Profile, ProfileError
 from .settings_map import SettingsMap
 
@@ -26,6 +26,20 @@ MODE_NAMES = {
     124: "MiSTer Gen.",
     **{70 + k: f"Custom Input Mode {k + 1}" for k in range(24)},
 }
+
+
+def _smap(args, path=None) -> SettingsMap:
+    """The settings map for the RetroTINK model in use: --device, else detected."""
+    if getattr(args, "device", None):
+        return SettingsMap.bundled(devices.get(args.device))
+    root = None
+    if path:
+        try:
+            root = card.find_root(Path(path).parent)
+        except card.CardError:
+            root = None
+    model, _how = devices.for_path(path or "", root)
+    return SettingsMap.bundled(model)
 
 
 def mode_name(k: int) -> str:
@@ -98,7 +112,7 @@ def cmd_backup(args) -> int:
 
 
 def cmd_settings(args) -> int:
-    smap = SettingsMap.bundled()
+    smap = _smap(args)
     settings = smap.search(args.search) if args.search else smap.settings
     for s in settings:
         scope = " (per input mode)" if s.per_mode else ""
@@ -107,7 +121,7 @@ def cmd_settings(args) -> int:
 
 
 def cmd_show(args) -> int:
-    smap = SettingsMap.bundled()
+    smap = _smap(args, args.profile)
     p = _load(args.profile)
     settings = smap.search(args.search) if args.search else smap.settings
     used = [m for m in smap.modes_used(p.body) if m != 0]
@@ -135,7 +149,7 @@ def _diff_ranges(a: bytes, b: bytes, skip: set) -> list:
 
 
 def cmd_diff(args) -> int:
-    smap = SettingsMap.bundled()
+    smap = _smap(args, args.a)
     a, b = _load(args.a), _load(args.b)
     modes = sorted(set(smap.modes_used(a.body)) | set(smap.modes_used(b.body)) - {0}) or [0]
     changed = 0
@@ -202,7 +216,7 @@ def _save(profile: Profile, src: str, out: str | None, in_place: bool, no_backup
 
 
 def cmd_set(args) -> int:
-    smap = SettingsMap.bundled()
+    smap = _smap(args, args.profile)
     p = _load(args.profile)
     for assignment in args.assignments:
         key, sep, text = assignment.partition("=")
@@ -221,7 +235,7 @@ def cmd_set(args) -> int:
 
 
 def cmd_copy_settings(args) -> int:
-    smap = SettingsMap.bundled()
+    smap = _smap(args, args.source)
     src = _load(args.source)
     keys = [k.strip() for k in args.keys.split(",") if k.strip()]
     settings = [smap.get(k) for k in keys]
@@ -282,32 +296,38 @@ def build_parser() -> argparse.ArgumentParser:
         description="Edit RetroTINK profiles and remote-button maps on the SD card.")
     ap.add_argument("--version", action="version", version=f"tinklebud {__version__}")
     sub = ap.add_subparsers(dest="command", required=True)
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--device", help="RetroTINK model: 6x-ce or 4k (default: detect "
+                        "from the card's firmware, then .rt6 = 6X CE)")
 
-    sp = sub.add_parser("verify", help="check every profile's CRC on a card")
+    def add(name, **kw):
+        return sub.add_parser(name, parents=[common], **kw)
+
+    sp = add("verify", help="check every profile's CRC on a card")
     sp.add_argument("card", help="SD card folder (or any folder inside it)")
     sp.set_defaults(func=cmd_verify)
 
-    sp = sub.add_parser("backup", help="copy the whole card to a timestamped folder")
+    sp = add("backup", help="copy the whole card to a timestamped folder")
     sp.add_argument("card")
     sp.add_argument("dest", nargs="?", help="parent folder (default ~/tinklebud-backups)")
     sp.set_defaults(func=cmd_backup)
 
-    sp = sub.add_parser("settings", help="list setting keys and their values")
+    sp = add("settings", help="list setting keys and their values")
     sp.add_argument("--search", "-s", help="filter by text")
     sp.set_defaults(func=cmd_settings)
 
-    sp = sub.add_parser("show", help="show a profile's settings")
+    sp = add("show", help="show a profile's settings")
     sp.add_argument("profile")
     sp.add_argument("--search", "-s", help="only settings matching this text")
     sp.add_argument("--mode", type=int, help="input mode for per-mode settings")
     sp.set_defaults(func=cmd_show)
 
-    sp = sub.add_parser("diff", help="compare two profiles setting by setting")
+    sp = add("diff", help="compare two profiles setting by setting")
     sp.add_argument("a")
     sp.add_argument("b")
     sp.set_defaults(func=cmd_diff)
 
-    sp = sub.add_parser("set", help="change settings in a profile",
+    sp = add("set", help="change settings in a profile",
                         description="Example: tinklebud set P.rt6 hdmi-output.hdr=Off -o P2.rt6")
     sp.add_argument("profile")
     sp.add_argument("assignments", nargs="+", metavar="key=value")
@@ -318,7 +338,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--no-backup", action="store_true", help="skip the backup with --in-place")
     sp.set_defaults(func=cmd_set)
 
-    sp = sub.add_parser("copy-settings", help="copy chosen settings from one profile to others",
+    sp = add("copy-settings", help="copy chosen settings from one profile to others",
                         description="Copies the raw stored bytes of each setting, so values the "
                                     "map can't name are copied faithfully too.")
     sp.add_argument("source")
@@ -328,7 +348,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--no-backup", action="store_true", help="skip backups when editing in place")
     sp.set_defaults(func=cmd_copy_settings)
 
-    sp = sub.add_parser("buttons", help="list or change the remote's profile buttons",
+    sp = add("buttons", help="list or change the remote's profile buttons",
                         description="Examples: buttons CARD | buttons CARD set 3 'Folder/P.rt6' | "
                                     "buttons CARD set power-on 'Folder/P.rt6' | buttons CARD clear 3")
     sp.add_argument("card")

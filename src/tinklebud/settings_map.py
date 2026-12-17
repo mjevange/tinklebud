@@ -224,20 +224,41 @@ class Setting:
         return "raw bytes"
 
 
+class DeviceSetting(Setting):
+    """An On/Off switch stored at a different byte on different RetroTINK models."""
+
+    def __init__(self, key, offset, path, label, note):
+        raw = {"path": path, "label": label, "bytes": [[offset, 1]], "note": note}
+        super().__init__(key, raw, Codec("list", values=[["Off", "00"], ["On", "01"]],
+                                         parts=[0], match=[0]))
+
+
 class SettingsMap:
-    def __init__(self, doc: dict, firmware: str | None = None):
+    def __init__(self, doc: dict, firmware: str | None = None, model=None):
         maps = doc.get("maps") or []
         if not maps:
             raise ValueError("settings map has no maps")
         chosen = next((m for m in maps if m.get("firmware") == firmware), None)
         self.map = chosen or sorted(maps, key=lambda m: [int(x) for x in m["firmware"].split(".")])[-1]
         self.settings = self._build(self.map["settings"])
+        self.model = model
+        if model is not None:
+            self.settings += self._virtual(model)
         self.by_key = {s.key: s for s in self.settings}
 
     @classmethod
-    def bundled(cls) -> "SettingsMap":
+    def bundled(cls, model=None) -> "SettingsMap":
+        """The vendored map; with a devices.Model, plus that model's extra settings."""
         text = resources.files("tinklebud").joinpath("data/rt4k_settings.json").read_text("utf-8")
-        return cls(json.loads(text))
+        return cls(json.loads(text), model=model)
+
+    @staticmethod
+    def _virtual(model) -> list:
+        return [
+            DeviceSetting(
+                "bfi", model.bfi_offset, "TINKleBUD › Black Frame Insertion", "BFI",
+                f"BFI on/off as {model.name} stores it (body {model.bfi_offset})"),
+        ]
 
     @property
     def firmware(self) -> str:
