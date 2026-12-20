@@ -16,9 +16,16 @@ Usable by anyone: a guided wizard and a one-line install.
   your old card's, optionally carrying over your profiles, buttons and setup.
 - **`firmware`**: download RetroTINK's newest release (SHA-256 checked) or copy one onto a card,
   with menu vs Reset-button install guidance.
-- **Profile packs**: recipes applied to stock profiles and fitted to your setup;
-  `tinklebud pack CARD matty`. The **Matty Pack** ships first. The wizard offers a pack after
-  building a fresh card.
+- **Profile packs**: recipes applied to stock profiles that ship on every card, fitted to your
+  setup and cropped for your console; `tinklebud pack CARD matty`. Five packs: **Matty Pack**
+  (recommended: our tested and workshopped setup), Pro Monitors, Living-Room TVs, RetroTINK
+  Classics (6X CE) and a Taster with a dozen looks. Each look comes as 4:3 fill with its 16:9
+  stretch right after it. Works on the 6X CE and the 4K Pro and CE. The wizard offers a pack
+  after building a fresh card.
+- **Fine-tune the fill**: crop variants on spare buttons, then the winner is applied to the
+  whole pack. Per-console fill crops (SNES/Genesis 8 and 8, Master System 24 and 24, …).
+- Fixed: RetroTINK-4K profiles overfilled a 6X CE screen when their output setting was changed
+  (pack and retarget now let the 6X convert them).
 - **Format**: the wizard can format a removable card as FAT32 for the RetroTINK (typed
   device-name confirmation; Linux).
 - **Which firmware runs now?**: a known version makes a fresh card boot as normal (menu
