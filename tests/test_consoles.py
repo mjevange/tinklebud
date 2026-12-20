@@ -26,5 +26,13 @@ class Consoles(unittest.TestCase):
         self.assertNotIn("HDMI", [o.input for o in consoles.all_connections(six)])
 
 
+class Crop(unittest.TestCase):
+    def test_crop_defaults(self):
+        self.assertEqual(consoles.crop("snes"), (-8, -8))
+        self.assertEqual(consoles.crop("ps1"), (0, 0))
+        self.assertEqual(consoles.crop("other"), consoles.DEFAULT_CROP)
+        self.assertEqual(consoles.crop(None), consoles.DEFAULT_CROP)
+
+
 if __name__ == "__main__":
     unittest.main()

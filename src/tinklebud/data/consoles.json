@@ -1,98 +1,246 @@
 {
-  "_about": "Console -> connection options -> RetroTINK input. A starter list: corrections and additions welcome. 'input' values are the settings map's input-source names.",
+  "_about": "Console -> connection options -> RetroTINK input. A starter list: corrections and additions welcome. 'input' values are the settings map's input-source names. 'crop' is [top, bottom] lines to trim so the game fills the screen height: e.g. SNES and Genesis games draw 224 of 240 lines, so 8 and 8.",
   "connections": {
-    "composite": {"label": "Composite (yellow RCA)", "input": "Front/CVBS"},
-    "svideo": {"label": "S-Video", "input": "Front/YC"},
-    "rgb_scart": {"label": "RGB SCART cable", "input": "SCART/RGBS"},
-    "rgb_hd15": {"label": "RGB over HD-15 (VGA-style) cable or adapter", "input": "HD15/RGBS"},
-    "component": {"label": "Component (red/green/blue RCA)", "input": "RCA/YPbPr"},
-    "vga": {"label": "VGA cable/box (480p)", "input": "HD15/RGBHV"},
-    "hdmi": {"label": "HDMI (digital mod or adapter)", "input": "HDMI"}
+    "composite": {
+      "label": "Composite (yellow RCA)",
+      "input": "Front/CVBS"
+    },
+    "svideo": {
+      "label": "S-Video",
+      "input": "Front/YC"
+    },
+    "rgb_scart": {
+      "label": "RGB SCART cable",
+      "input": "SCART/RGBS"
+    },
+    "rgb_hd15": {
+      "label": "RGB over HD-15 (VGA-style) cable or adapter",
+      "input": "HD15/RGBS"
+    },
+    "component": {
+      "label": "Component (red/green/blue RCA)",
+      "input": "RCA/YPbPr"
+    },
+    "vga": {
+      "label": "VGA cable/box (480p)",
+      "input": "HD15/RGBHV"
+    },
+    "hdmi": {
+      "label": "HDMI (digital mod or adapter)",
+      "input": "HDMI"
+    }
   },
   "consoles": {
     "snes": {
       "name": "Super Nintendo / Super Famicom",
       "options": [
-        {"connection": "composite"},
-        {"connection": "svideo"},
-        {"connection": "rgb_scart", "note": "needs an RGB-capable SNES: most are; the 1CHIP-03 and SNES Jr. need an RGB mod"},
-        {"connection": "rgb_hd15", "note": "needs an RGB-capable SNES: most are; the 1CHIP-03 and SNES Jr. need an RGB mod"}
+        {
+          "connection": "composite"
+        },
+        {
+          "connection": "svideo"
+        },
+        {
+          "connection": "rgb_scart",
+          "note": "needs an RGB-capable SNES: most are; the 1CHIP-03 and SNES Jr. need an RGB mod"
+        },
+        {
+          "connection": "rgb_hd15",
+          "note": "needs an RGB-capable SNES: most are; the 1CHIP-03 and SNES Jr. need an RGB mod"
+        }
+      ],
+      "crop": [
+        -8,
+        -8
       ]
     },
     "nes": {
       "name": "NES / Famicom",
       "options": [
-        {"connection": "composite", "note": "front-loader NES; the Famicom and top-loader are RF-only without a mod"},
-        {"connection": "rgb_scart", "note": "needs an RGB mod (the stock NES has no RGB)"},
-        {"connection": "rgb_hd15", "note": "needs an RGB mod (the stock NES has no RGB)"}
+        {
+          "connection": "composite",
+          "note": "front-loader NES; the Famicom and top-loader are RF-only without a mod"
+        },
+        {
+          "connection": "rgb_scart",
+          "note": "needs an RGB mod (the stock NES has no RGB)"
+        },
+        {
+          "connection": "rgb_hd15",
+          "note": "needs an RGB mod (the stock NES has no RGB)"
+        }
+      ],
+      "crop": [
+        -8,
+        -8
       ]
     },
     "n64": {
       "name": "Nintendo 64",
       "options": [
-        {"connection": "composite"},
-        {"connection": "svideo"},
-        {"connection": "rgb_scart", "note": "most N64s need an RGB mod"},
-        {"connection": "hdmi", "note": "with an HDMI mod such as N64Digital"}
+        {
+          "connection": "composite"
+        },
+        {
+          "connection": "svideo"
+        },
+        {
+          "connection": "rgb_scart",
+          "note": "most N64s need an RGB mod"
+        },
+        {
+          "connection": "hdmi",
+          "note": "with an HDMI mod such as N64Digital"
+        }
+      ],
+      "crop": [
+        0,
+        0
       ]
     },
     "genesis": {
       "name": "Sega Genesis / Mega Drive",
       "options": [
-        {"connection": "composite"},
-        {"connection": "rgb_scart", "note": "RGB is built in; use a cable with clean sync"},
-        {"connection": "rgb_hd15", "note": "RGB is built in"}
+        {
+          "connection": "composite"
+        },
+        {
+          "connection": "rgb_scart",
+          "note": "RGB is built in; use a cable with clean sync"
+        },
+        {
+          "connection": "rgb_hd15",
+          "note": "RGB is built in"
+        }
+      ],
+      "crop": [
+        -8,
+        -8
       ]
     },
     "sms": {
       "name": "Sega Master System",
       "options": [
-        {"connection": "composite", "note": "the Master System II is RF-only without a mod"},
-        {"connection": "rgb_scart", "note": "RGB is built into the original Master System"}
+        {
+          "connection": "composite",
+          "note": "the Master System II is RF-only without a mod"
+        },
+        {
+          "connection": "rgb_scart",
+          "note": "RGB is built into the original Master System"
+        }
+      ],
+      "crop": [
+        -24,
+        -24
       ]
     },
     "saturn": {
       "name": "Sega Saturn",
       "options": [
-        {"connection": "composite"},
-        {"connection": "svideo"},
-        {"connection": "rgb_scart"}
+        {
+          "connection": "composite"
+        },
+        {
+          "connection": "svideo"
+        },
+        {
+          "connection": "rgb_scart"
+        }
+      ],
+      "crop": [
+        0,
+        0
       ]
     },
     "dreamcast": {
       "name": "Sega Dreamcast",
       "options": [
-        {"connection": "composite"},
-        {"connection": "svideo"},
-        {"connection": "rgb_scart"},
-        {"connection": "vga", "note": "480p; most games support VGA"},
-        {"connection": "hdmi", "note": "with an HDMI mod or adapter"}
+        {
+          "connection": "composite"
+        },
+        {
+          "connection": "svideo"
+        },
+        {
+          "connection": "rgb_scart"
+        },
+        {
+          "connection": "vga",
+          "note": "480p; most games support VGA"
+        },
+        {
+          "connection": "hdmi",
+          "note": "with an HDMI mod or adapter"
+        }
+      ],
+      "crop": [
+        0,
+        0
       ]
     },
     "ps1": {
       "name": "PlayStation",
       "options": [
-        {"connection": "composite"},
-        {"connection": "svideo"},
-        {"connection": "rgb_scart"}
+        {
+          "connection": "composite"
+        },
+        {
+          "connection": "svideo"
+        },
+        {
+          "connection": "rgb_scart"
+        }
+      ],
+      "crop": [
+        0,
+        0
       ]
     },
     "ps2": {
       "name": "PlayStation 2",
       "options": [
-        {"connection": "composite"},
-        {"connection": "svideo"},
-        {"connection": "rgb_scart"},
-        {"connection": "component", "note": "for 480i/480p games"}
+        {
+          "connection": "composite"
+        },
+        {
+          "connection": "svideo"
+        },
+        {
+          "connection": "rgb_scart"
+        },
+        {
+          "connection": "component",
+          "note": "for 480i/480p games"
+        }
+      ],
+      "crop": [
+        0,
+        0
       ]
     },
     "gamecube": {
       "name": "Nintendo GameCube",
       "options": [
-        {"connection": "composite"},
-        {"connection": "svideo", "note": "NTSC consoles only"},
-        {"connection": "component", "note": "official component cable or a GCVideo-based adapter"},
-        {"connection": "hdmi", "note": "GCVideo-based HDMI adapter"}
+        {
+          "connection": "composite"
+        },
+        {
+          "connection": "svideo",
+          "note": "NTSC consoles only"
+        },
+        {
+          "connection": "component",
+          "note": "official component cable or a GCVideo-based adapter"
+        },
+        {
+          "connection": "hdmi",
+          "note": "GCVideo-based HDMI adapter"
+        }
+      ],
+      "crop": [
+        0,
+        0
       ]
     }
   }

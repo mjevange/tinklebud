@@ -55,3 +55,12 @@ def all_connections(model=None) -> list:
 
 def name(console: str) -> str:
     return _data()["consoles"][console]["name"]
+
+
+DEFAULT_CROP = (-8, -8)   # the most common case: 224-line games in a 240-line frame
+
+
+def crop(console: str | None) -> tuple:
+    """(top, bottom) lines to trim for this console's games to fill the screen height."""
+    c = _data()["consoles"].get(console or "")
+    return tuple(c["crop"]) if c and "crop" in c else DEFAULT_CROP
