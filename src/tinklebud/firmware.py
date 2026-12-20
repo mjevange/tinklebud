@@ -130,6 +130,25 @@ def firmware_files_in(source: Path | bytes) -> dict:
     return out
 
 
+BITSTREAM_PREFIXES = {"6x-ce": ("rt6x_",), "4k": ("rt4k_", "rt4kce_")}
+
+
+def only_for_model(files: dict, model_key: str | None) -> dict:
+    """Keep rt4kup.bin (the updater every model uses) and that model's .rbf files.
+
+    Confirmed on a 6X CE: rt4kup.bin plus the rt6x_ bitstream alone updates fine. With no
+    model, everything is kept.
+    """
+    prefixes = BITSTREAM_PREFIXES.get(model_key or "")
+    if not prefixes:
+        return files
+    kept = {n: d for n, d in files.items()
+            if n.lower() == "rt4kup.bin" or n.lower().startswith(prefixes)}
+    if not any(n.lower().endswith(".rbf") for n in kept):
+        raise FirmwareError(f"this firmware has no bitstream for the {model_key}")
+    return kept
+
+
 def install_firmware(files: dict, root: Path) -> list:
     """Write firmware files to the card root (replacing rt4kup.bin, keeping other .rbf)."""
     from .card import atomic_write

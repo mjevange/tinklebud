@@ -64,7 +64,7 @@ def build(target: Path, model_key: str = "6x-ce", image: Path | None = None,
             files = fw.firmware_files_in(src)
             res.firmware = f"copied from {src}"
             res.update_method = None
-        fw.install_firmware(files, target)
+        fw.install_firmware(fw.only_for_model(files, model.key), target)
 
     if carry_from is not None:
         res.carried = carry_over(Path(carry_from), target)

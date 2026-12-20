@@ -649,6 +649,13 @@ def cmd_firmware(args) -> int:
         print(f"  downloaded and checked against RetroTINK's SHA-256" if rel.sha256 else "  downloaded")
         files = fw.firmware_files_in(data)
         label = rel.version
+    target_model = devices.get(args.device).key if args.device else (model.key if model else None)
+    if not args.all_models:
+        if target_model:
+            files = fw.only_for_model(files, target_model)
+        else:
+            print("  (can't tell the RetroTINK model: copying every model's files; "
+                  "pass --device 6x-ce or 4k to copy only yours)")
     had_bitstream = bool(have["rbf"])
     written = fw.install_firmware(files, root)
     print(f"Installed {label} onto the card: {', '.join(written)} (older .rbf files kept)")
@@ -826,6 +833,8 @@ def build_parser() -> argparse.ArgumentParser:
     src.add_argument("--from", dest="source", help="a release zip, or a folder/card to copy from")
     sp.add_argument("--channel", choices=["experimental", "stable"], default="experimental",
                     help="release page to use (the 6X CE is only on experimental; default)")
+    sp.add_argument("--all-models", action="store_true",
+                    help="copy every model's .rbf, not only this card's model")
     sp.set_defaults(func=cmd_firmware)
 
     sp = add("init", help="build a fresh card: stock image, firmware, your old profiles",

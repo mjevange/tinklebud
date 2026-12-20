@@ -12,7 +12,11 @@ installed) and one bitstream per model: `rt4k_<version>.rbf`, `rt4kce_<version>.
 `rt4kup.bin`, and **keep the older `.rbf` files**.
 
 `tinklebud firmware CARD --latest` downloads the newest release from RetroTINK's release page,
-checks it against the SHA-256 RetroTINK publishes, and copies it to the card that way.
+checks it against the SHA-256 RetroTINK publishes, and copies to the card `rt4kup.bin` (the
+updater, shared by every model despite its name) plus **only your model's bitstream**
+(`rt6x_*.rbf` for the 6X CE), keeping the older ones. Tested on a 6X CE: `rt4kup.bin` plus the
+`rt6x_` file alone updates without a problem. Use `--all-models` to copy every model's file, as
+RetroTINK's own notes suggest; if TINKleBUD can't tell the model, it copies them all.
 For the 6X CE the newest firmware is on RetroTINK's *experimental* page (the "stable" page
 predates the 6X CE).
 

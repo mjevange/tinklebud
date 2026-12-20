@@ -49,6 +49,30 @@ class Firmware(unittest.TestCase):
         files = fw.firmware_files_in(z)
         self.assertEqual(sorted(files), ["rt4k_199290.rbf", "rt4kup.bin", "rt6x_199290.rbf"])
 
+    def test_only_for_model(self):
+        files = {"rt4kup.bin": b"u", "rt4k_199290.rbf": b"4", "rt4kce_199290.rbf": b"c",
+                 "rt6x_199290.rbf": b"6"}
+        self.assertEqual(sorted(fw.only_for_model(files, "6x-ce")), ["rt4kup.bin", "rt6x_199290.rbf"])
+        self.assertEqual(sorted(fw.only_for_model(files, "4k")),
+                         ["rt4k_199290.rbf", "rt4kce_199290.rbf", "rt4kup.bin"])
+        self.assertEqual(fw.only_for_model(files, None), files)
+        with self.assertRaises(fw.FirmwareError):
+            fw.only_for_model({"rt4kup.bin": b"u", "rt4k_1.rbf": b"4"}, "6x-ce")
+
+    def test_firmware_command_copies_only_this_model(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src, card = Path(tmp) / "rel", Path(tmp) / "card"
+            src.mkdir()
+            card.mkdir()
+            for n in ("rt4kup.bin", "rt4k_199300.rbf", "rt4kce_199300.rbf", "rt6x_199300.rbf"):
+                (src / n).write_bytes(b"x")
+            (card / "rt6x_199290.rbf").write_bytes(b"old")   # a 6X card
+            run("firmware", card, "--from", src)
+            self.assertEqual(sorted(p.name for p in card.iterdir()),
+                             ["rt4kup.bin", "rt6x_199290.rbf", "rt6x_199300.rbf"])
+            run("firmware", card, "--from", src, "--all-models")
+            self.assertTrue((card / "rt4k_199300.rbf").exists())
+
     def test_firmware_needs_updater(self):
         with self.assertRaises(fw.FirmwareError):
             fw.firmware_files_in(make_zip({"rt6x_1.rbf": b"x"}))
