@@ -98,13 +98,19 @@ def pick_card(ui: UI, candidates=None, want: str | None = None):
         labels.append((card.card_title(info) if info else str(p), f"{what} · {where}"))
     labels += [(card.card_title(c), f"inserted, not mounted yet: I'll mount it · {c['device']}")
                for c in loose]
-    disks = []
+    from . import formatcard
+    disks = formatcard.removable_disks() if candidates is None else []
+    if disks:
+        labels.append(("Format a card for the RetroTINK", "erases everything on it; you confirm first"))
     labels.append(("Type a folder path", "e.g. where your card is mounted"))
     if not found and not loose:
         ui.note("No card found. Is it inserted? You can also type where it's mounted.")
     i = ui.menu("Which card?", labels)
     if i < len(found):
         return found[i]
+    if disks and i == len(found) + len(loose):
+        where = format_flow(ui, disks)
+        return where, card.classify(where)
     if i < len(found) + len(loose):
         where = card.mount(loose[i - len(found)]["device"])
         ui.ok(f"mounted at {where}")
@@ -122,6 +128,37 @@ def pick_card(ui: UI, candidates=None, want: str | None = None):
         if kind == "empty":
             return p, kind
         ui.warn("that folder is neither a RetroTINK card nor empty")
+
+
+def format_flow(ui: UI, disks: list) -> Path:
+    """Pick a removable card, show what's on it, confirm by typing its name, format FAT32."""
+    from . import formatcard
+    ui.heading("Format a card for the RetroTINK")
+    opts = []
+    for d in disks:
+        parts = ", ".join(f"{p['fstype'] or 'unformatted'}"
+                          + (f" '{p['label']}'" if p["label"] else "") for p in d.partitions) or "no partitions"
+        opts.append((f"{d.reader or 'Card'} · {d.size_text}", f"{d.path} · now: {parts}"))
+    d = disks[ui.menu("Which card should be erased?", opts)]
+    missing = formatcard.missing_tools()
+    if missing:
+        ui.warn(f"can't format: {', '.join(missing)} not installed (packages util-linux, dosfstools)")
+        raise Quit()
+    ui.warn(f"This ERASES EVERYTHING on {d.path} ({d.reader or 'card'}, {d.size_text}).")
+    if d.over_official_max:
+        ui.note("RetroTINK officially supports cards up to 32 GB; larger cards formatted FAT32 "
+                "are reported to work.")
+    ui.note("It will be one FAT32 partition named RETROTINK, as RetroTINK asks for. Your "
+            "password may be needed (formatting needs administrator rights).")
+    typed = ui.text(f"Type {d.name} to erase it (anything else cancels)", required=False)
+    if typed.strip() != d.name:
+        ui.ok("cancelled: nothing was erased")
+        raise Quit()
+    part = formatcard.format_disk(d, typed)
+    ui.ok(f"formatted {part} as FAT32")
+    where = card.mount(part)
+    ui.ok(f"mounted at {where}")
+    return where
 
 
 # --- fresh card -------------------------------------------------------------------------------
