@@ -68,15 +68,27 @@ class UI:
             self.say(f"{prompt}{answer}")
             return answer
         try:
+            import readline  # noqa: F401  (arrow keys and editing in typed answers)
+        except ImportError:
+            pass
+        try:
             return input(prompt)
         except EOFError:
             raise Quit() from None
+        except KeyboardInterrupt:
+            self.say()
+            raise Quit() from None
 
     def menu(self, title: str, options: list, default: int = 1) -> int:
-        """Numbered choice; returns the 0-based index. Enter = default, q = quit.
+        """Numbered choice; returns the 0-based index. Arrow keys where possible.
 
         ``options`` are labels, or (label, description) pairs.
         """
+        if self._answers is None and _can_use_keys():
+            try:
+                return self._key_menu(title, options, default)
+            except (OSError, ValueError):
+                pass  # not a usable terminal after all: fall back to typing a number
         self.say()
         self.say(self._c("1", title))
         for i, opt in enumerate(options, 1):
@@ -94,6 +106,40 @@ class UI:
             if raw.isdigit() and 1 <= int(raw) <= len(options):
                 return int(raw) - 1
             self.warn("pick one of the numbers")
+
+    def _key_menu(self, title: str, options: list, default: int) -> int:
+        items = [(o if isinstance(o, tuple) else (o, "")) for o in options]
+        cur = default - 1
+        self.say()
+        self.say(self._c("1", title))
+
+        def draw(first: bool) -> None:
+            lines = []
+            for i, (label, desc) in enumerate(items):
+                if i == cur:
+                    lines.append(self._c("1;32", f" › {i + 1}. {label}"))
+                else:
+                    lines.append(f"   {i + 1}. {label}")
+                if desc:
+                    lines.append(self._c("2", f"       {desc}"))
+            lines.append(self._c("2", "   ↑/↓ to move, Enter to choose, a number to jump, q to quit"))
+            if not first:
+                self.out.write(f"\033[{len(lines)}A")
+            for line in lines:
+                self.out.write("\r\033[K" + line + "\n")
+            self.out.flush()
+
+        draw(True)
+        with _raw_terminal() as read_key:
+            while True:
+                key = read_key()
+                action, cur = menu_key(key, cur, len(items))
+                if action == "quit":
+                    raise Quit()
+                if action == "choose":
+                    draw(False)
+                    return cur
+                draw(False)
 
     def yes_no(self, question: str, default: bool = True) -> bool:
         hint = "Y/n" if default else "y/N"
@@ -131,6 +177,57 @@ class UI:
             if not must_exist or p.exists():
                 return p
             self.warn(f"{p} doesn't exist")
+
+
+def menu_key(key: str, cur: int, n: int) -> tuple:
+    """(action, new index) for a key in an arrow menu: action is move, choose or quit."""
+    if key in ("\x1b[A", "k"):
+        return "move", (cur - 1) % n
+    if key in ("\x1b[B", "j"):
+        return "move", (cur + 1) % n
+    if key in ("\r", "\n"):
+        return "choose", cur
+    if key in ("q", "Q", "\x03", "\x04"):
+        return "quit", cur
+    if key.isdigit() and 1 <= int(key) <= n:
+        return ("choose" if n <= 9 else "move"), int(key) - 1
+    return "move", cur
+
+
+def _can_use_keys() -> bool:
+    if os.environ.get("TINKLEBUD_NO_ARROWS"):
+        return False
+    try:
+        import termios  # noqa: F401
+        import tty  # noqa: F401
+    except ImportError:
+        return False
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
+class _raw_terminal:
+    """Context manager: read single keypresses (arrow keys as escape sequences)."""
+
+    def __enter__(self):
+        import termios
+        import tty
+        self.fd = sys.stdin.fileno()
+        self.saved = termios.tcgetattr(self.fd)
+        tty.setcbreak(self.fd)
+        print("\033[?25l", end="", flush=True)  # hide the cursor
+
+        def read_key() -> str:
+            ch = os.read(self.fd, 1).decode(errors="ignore")
+            if ch == "\x1b":
+                ch += os.read(self.fd, 2).decode(errors="ignore")
+            return ch
+        return read_key
+
+    def __exit__(self, *exc):
+        import termios
+        termios.tcsetattr(self.fd, termios.TCSADRAIN, self.saved)
+        print("\033[?25h", end="", flush=True)  # show the cursor again
+        return False
 
 
 def _enable_path_completion(ui: UI) -> None:

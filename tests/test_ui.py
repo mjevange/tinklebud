@@ -46,6 +46,16 @@ class UITests(unittest.TestCase):
         # the lowercase l sits between K and e: "| |" columns right after K's "/ /"
         self.assertIn("| |/ / | |  ___", rows[1])
 
+    def test_arrow_keys(self):
+        from tinklebud.ui import menu_key
+        self.assertEqual(menu_key("\x1b[B", 0, 3), ("move", 1))
+        self.assertEqual(menu_key("\x1b[A", 0, 3), ("move", 2))   # wraps around
+        self.assertEqual(menu_key("\r", 2, 3), ("choose", 2))
+        self.assertEqual(menu_key("2", 0, 3), ("choose", 1))       # small menu: number picks
+        self.assertEqual(menu_key("2", 0, 12), ("move", 1))        # big menu: number jumps
+        self.assertEqual(menu_key("q", 1, 3)[0], "quit")
+        self.assertEqual(menu_key("x", 1, 3), ("move", 1))
+
     def test_running_out_of_answers_quits(self):
         u, _ = ui()
         with self.assertRaises(Quit):
