@@ -105,6 +105,7 @@ class Wizard(unittest.TestCase):
                 "3",   # it runs 1.99.29 (1 = don't know, 2 = 1.99.30)
                 "n",   # don't copy profiles from the old card
                 "n",   # don't set up now
+                "n",   # don't load a pack
                 "",    # jobs: done
                 "n",   # don't eject
             ], [blank, self.root])
@@ -122,7 +123,7 @@ class Wizard(unittest.TestCase):
             text = drive([
                 "1",    # which card
                 "",     # default is now "Manage profiles and buttons"
-                "6",    # jobs: update firmware
+                "7",    # jobs: update firmware
                 "",     # jobs: done
                 "n",    # don't eject
             ], [self.root])
@@ -137,7 +138,7 @@ class Wizard(unittest.TestCase):
         newer = fw.Release("1.99.30", "2026-12-19", "u", None)
         with mock.patch.object(fw, "releases", return_value=[newer]), \
                 mock.patch.object(wizard.cli, "main", return_value=0) as cli_main:
-            text = drive(["1", "", "6", "y", "", "n"], [self.root])
+            text = drive(["1", "", "7", "y", "", "n"], [self.root])
         self.assertEqual(cli_main.call_args.args[0][-1], "--latest")
         self.assertIn("Next: install it on your RetroTINK", text)
         self.assertIn("Check SD Card", text)

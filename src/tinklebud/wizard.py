@@ -189,7 +189,31 @@ def fresh_card(ui: UI, target: Path, candidates=None, old: Path | None = None) -
         ui.ok("your RetroTINK already runs this version: it boots as normal, nothing to install")
     if not carry and ui.yes_no("Set up this card for your console and TV now?"):
         setup_flow(ui, target, auto=False, model=model)
+    if not carry:
+        ui.say("The card has RetroTINK's stock profiles, but nothing on your remote's buttons yet.")
+        if ui.yes_no("Load a ready-made pack of favourite profiles onto buttons 1-6?"):
+            load_pack(ui, target, first=1)
     return target
+
+
+def load_pack(ui: UI, root: Path, first: int | None = None) -> None:
+    from . import packs
+    available = packs.available()
+    if not available:
+        ui.warn("no packs available")
+        return
+    i = ui.menu("Which pack?", [(name, about) for _key, name, about in available])
+    pack = packs.load(available[i][0])
+    if first is None:
+        first = int(ui.text(f"First button ({len(pack['profiles'])} profiles; replaces what's there)",
+                            default="1"))
+    power = bool(pack.get("power_on")) and ui.yes_no(
+        f"Also make '{pack['power_on']}' the profile the RetroTINK starts with?")
+    data = su.load(root) or {}
+    model = devices.get((data.get("tink") or {}).get("model") or devices.DEFAULT_MODEL)
+    packs.build(root, pack, SettingsMap.bundled(model), data, first_button=first, power_on=power,
+                say=ui.ok)
+    ui.ok(f"{pack['name']} loaded: try the buttons at your TV")
 
 
 def ask_running_version(ui: UI) -> str | None:
@@ -377,12 +401,13 @@ def jobs(ui: UI, root: Path) -> None:
             ("Check my buttons", "find profiles that won't work with your setup"),
             ("Fit a profile pack to my setup", "copies with your input/output, same look"),
             ("Set a remote button or the power-on profile", ""),
+            ("Load a profile pack onto my buttons", "ready-made favourites, e.g. the Matty Pack"),
             ("Make a comparison round on spare buttons", "one setting, a few values, flip at the TV"),
             ("Test TV outputs", "find which output modes your TV accepts"),
             ("Update the firmware on this card", ""),
             ("Describe my RetroTINK, consoles and TV", "review or change what TINKleBUD knows"),
             ("Done", ""),
-        ], default=8)
+        ], default=9)
         if i == 0:
             cli.main(["check", str(root)])
         elif i == 1:
@@ -390,14 +415,16 @@ def jobs(ui: UI, root: Path) -> None:
         elif i == 2:
             set_button(ui, root)
         elif i == 3:
-            comparison_round(ui, root)
+            load_pack(ui, root)
         elif i == 4:
+            comparison_round(ui, root)
+        elif i == 5:
             from . import outputtest
             data = su.load(root) or {}
             outputtest.start(ui, root, data, devices.get((data.get("tink") or {}).get("model") or devices.DEFAULT_MODEL))
-        elif i == 5:
-            update_firmware(ui, root)
         elif i == 6:
+            update_firmware(ui, root)
+        elif i == 7:
             cli.main(["setup", str(root)])
             if ui.yes_no("Change it?", default=False):
                 describe(ui, root)
