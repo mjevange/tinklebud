@@ -61,9 +61,22 @@ def start(ui, root: Path, data: dict, smap, base: Path) -> None:
     now = (smap.get(TOP).decode(prof.body, mode), smap.get(BOTTOM).decode(prof.body, mode))
     crops = candidates(*now)
     free = [i for i in range(12) if not pm.get(i)]
+    base_rel = base.relative_to(root / card.PROFILE_DIR).as_posix()
+    restore = {}
     if len(free) < len(crops):
-        ui.warn(f"needs {len(crops)} spare buttons, only {len(free)} free; clear some first")
-        return
+        need = len(crops) - len(free)
+        # borrow from the end, never the button holding the profile being tested
+        borrowable = [i for i in range(11, -1, -1) if i not in free and pm.get(i) != base_rel]
+        borrow = sorted(borrowable[:need])
+        if len(borrow) < need:
+            ui.warn("not enough buttons for the test")
+            return
+        names = ", ".join(str(i + 1) for i in borrow)
+        ui.warn(f"the fill test needs {len(crops)} buttons; {len(free) or 'none'} free")
+        if not ui.yes_no(f"Borrow button(s) {names} for the test (they're put back afterwards)?"):
+            return
+        restore = {str(i + 1): pm.get(i) for i in borrow}
+        free = sorted(free + borrow)
     folder = root / card.PROFILE_DIR / TEST_FOLDER
     folder.mkdir(exist_ok=True)
     plan = {}
@@ -78,7 +91,7 @@ def start(ui, root: Path, data: dict, smap, base: Path) -> None:
         card.backup_file(pm_path)
     card.atomic_write(pm_path, pm.to_bytes())
     data["pending_fit_test"] = {"buttons": plan, "folder": TEST_FOLDER, "now": list(now),
-                                "base": base.relative_to(root / card.PROFILE_DIR).as_posix()}
+                                "base": base_rel, "restore": restore}
     su.save(root, data)
     ui.heading("Fill test ready")
     ui.say(f"Based on {base.name}; only the crop differs.")
@@ -121,9 +134,13 @@ def resume(ui, root: Path, data: dict, smap) -> None:
 def _clean(root: Path, data: dict, test: dict) -> None:
     pm_path = card.profmap_path(root)
     pm = ProfMap.load(pm_path)
+    restore = test.get("restore") or {}
     for b in test["buttons"]:
         if pm.get(int(b) - 1).startswith(test["folder"] + "/"):
-            pm.clear(int(b) - 1)
+            if restore.get(b):
+                pm.set(int(b) - 1, restore[b])     # a borrowed button: put its profile back
+            else:
+                pm.clear(int(b) - 1)
     card.atomic_write(pm_path, pm.to_bytes())
     shutil.rmtree(root / card.PROFILE_DIR / test["folder"], ignore_errors=True)
     data.pop("pending_fit_test", None)
