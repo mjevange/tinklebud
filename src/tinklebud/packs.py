@@ -87,6 +87,11 @@ def build(root: Path, pack: dict, smap, setup: dict | None, first_button: int = 
     pm = ProfMap.load(pm_path) if pm_path.exists() else ProfMap()
     if pm_path.exists():
         card.backup_file(pm_path)
+    # Reloading a pack: clear buttons still pointing at this pack's earlier profiles.
+    prefix = pack["folder"].rstrip("/") + "/"
+    for slot in range(13):
+        if pm.get(slot).startswith(prefix):
+            pm.clear(slot)
     written = []
     for n, entry in enumerate(profiles):
         src = root / card.PROFILE_DIR / entry["from"]

@@ -23,18 +23,18 @@
       "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/Sony KV-FV310 - 4K HDR BFI.rt4"
     },
     {
-      "name": "JVC TM-H150CG Fill",
-      "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/JVC TM-H150CG - 4K HDR BFI.rt4",
-      "set": {
-        "processing-effects-setup.scanline.strength": 30
-      }
-    },
-    {
       "name": "Sony KV-FV310 Stretch",
       "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/Sony KV-FV310 - 4K HDR BFI.rt4",
       "optional": "stretch",
       "set": {
         "scaling-crop-setup.aspect-correction": "16:9 (PAR)"
+      }
+    },
+    {
+      "name": "JVC TM-H150CG Fill",
+      "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/JVC TM-H150CG - 4K HDR BFI.rt4",
+      "set": {
+        "processing-effects-setup.scanline.strength": 30
       }
     },
     {

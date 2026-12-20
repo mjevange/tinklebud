@@ -61,11 +61,12 @@ class Packs(unittest.TestCase):
         self.assertEqual(get("hdmi-output.sync-lock"), "Gen")
         self.assertEqual(get("bfi"), "Off")
         self.assertEqual(get("processing-effects-setup.scanline.strength"), 15)
-        tm = Profile.load(written[1])
+        tm = Profile.load(written[2])
         self.assertEqual(MAP.get("processing-effects-setup.scanline.strength").decode(tm.body), 30)
         pm = ProfMap.load(self.root / "profile" / "prof.map")
         self.assertEqual(pm.get(0), "_Packs/Matty Pack/Sony KV-FV310 Fill.rt4")
-        self.assertEqual(pm.get(2), "_Packs/Matty Pack/Sony KV-FV310 Stretch.rt4")
+        self.assertEqual(pm.get(1), "_Packs/Matty Pack/Sony KV-FV310 Stretch.rt4")  # next to its fill
+        self.assertEqual(pm.get(2), "_Packs/Matty Pack/JVC TM-H150CG Fill.rt4")
         self.assertEqual(pm.get(12), "_Packs/Matty Pack/Sony KV-FV310 Fill.rt4")       # power-on
 
     def test_cli_pack_from_button_7(self):
@@ -73,8 +74,19 @@ class Packs(unittest.TestCase):
         self.assertEqual(code, 0)
         pm = ProfMap.load(self.root / "profile" / "prof.map")
         self.assertEqual(pm.get(6), "_Packs/Matty Pack/Sony KV-FV310 Fill.rt4")
-        self.assertEqual(pm.get(8), "")   # no stretch versions unless asked
+        self.assertEqual(pm.get(7), "_Packs/Matty Pack/JVC TM-H150CG Fill.rt4")  # no stretch: fills adjacent
+        self.assertEqual(pm.get(8), "")
         self.assertEqual(pm.get(12), "")
+
+    def test_reload_clears_old_pack_buttons(self):
+        pm = ProfMap()
+        pm.set(4, "_Packs/Matty Pack/KV Definition.rt4")   # left over from an older pack version
+        pm.set(5, "Mine/Keep.rt6")                          # someone else's: left alone
+        (self.root / "profile" / "prof.map").write_bytes(pm.to_bytes())
+        run("pack", self.root, "matty", "--no-power-on")
+        pm = ProfMap.load(self.root / "profile" / "prof.map")
+        self.assertEqual(pm.get(4), "")
+        self.assertEqual(pm.get(5), "Mine/Keep.rt6")
 
     def test_missing_stock_profile(self):
         (self.root / "profile" / KURO / "Sony KV-FV310 - 4K HDR BFI.rt4").unlink()
