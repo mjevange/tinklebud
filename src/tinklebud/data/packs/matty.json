@@ -1,6 +1,6 @@
 {
   "name": "Matty Pack",
-  "about": "Our tested and workshopped setup: the looks we liked best after seven rounds of side-by-side comparisons. Kuro Houou's Sony KV-FV310 (consumer Trinitron) and JVC TM-H150CG (pro monitor) CRT looks, 4:3 filling the screen top to bottom, a touch more colour, bright HDR, Gen sync; optional 16:9 stretch versions. Tuned on an SNES (RGB over HD-15) and an LG OLED.",
+  "about": "Our tested and workshopped setup: the looks we liked best after seven rounds of side-by-side comparisons. Kuro Houou's Sony KV-FV310 (consumer Trinitron) and JVC TM-H150CG (pro monitor) CRT looks, 4:3 filling the screen top to bottom, a touch more colour, bright HDR, Gen sync, each with a 16:9 stretch version. Tuned on an SNES (RGB over HD-15) and an LG OLED.",
   "folder": "_Packs/Matty Pack",
   "shared": {
     "scaling-crop-setup.aspect-correction": "4:3 (PAR)",

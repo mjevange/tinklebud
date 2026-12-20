@@ -74,7 +74,11 @@ class Packs(unittest.TestCase):
         self.assertEqual(code, 0)
         pm = ProfMap.load(self.root / "profile" / "prof.map")
         self.assertEqual(pm.get(6), "_Packs/Matty Pack/Sony KV-FV310 Fill.rt4")
-        self.assertEqual(pm.get(7), "_Packs/Matty Pack/JVC TM-H150CG Fill.rt4")  # no stretch: fills adjacent
+        self.assertEqual(pm.get(7), "_Packs/Matty Pack/Sony KV-FV310 Stretch.rt4")  # stretch by default
+        self.assertEqual(pm.get(9), "_Packs/Matty Pack/JVC TM-H150CG Stretch.rt4")
+        run("pack", self.root, "matty", "--first", "7", "--no-power-on", "--no-stretch")
+        pm = ProfMap.load(self.root / "profile" / "prof.map")
+        self.assertEqual(pm.get(7), "_Packs/Matty Pack/JVC TM-H150CG Fill.rt4")  # fills adjacent
         self.assertEqual(pm.get(8), "")
         self.assertEqual(pm.get(12), "")
 

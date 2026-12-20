@@ -205,7 +205,7 @@ def load_pack(ui: UI, root: Path, first: int | None = None) -> None:
     i = ui.menu("Which pack?", [(name, about) for _key, name, about in available])
     pack = packs.load(available[i][0])
     include = {opt for opt, text in (pack.get("options") or {}).items()
-               if ui.yes_no(f"Add {text}?", default=False)}
+               if ui.yes_no(f"Add {text}?", default=True)}
     count = len(packs.selected(pack, include))
     if first is None:
         first = int(ui.text(f"First button ({count} profiles; replaces what's there)", default="1"))

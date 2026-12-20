@@ -725,7 +725,7 @@ def cmd_pack(args) -> int:
     model = devices.get(args.device or ((data or {}).get("tink") or {}).get("model")
                         or devices.DEFAULT_MODEL)
     pack = packs.load(args.name)
-    include = {"stretch"} if args.stretch else set()
+    include = set() if args.no_stretch else {"stretch"}
     count = len(packs.selected(pack, include))
     print(f"{pack['name']} -> buttons {args.first}-{args.first + count - 1}"
           + (", power-on" if not args.no_power_on and pack.get("power_on") else ""))
@@ -895,7 +895,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--list", action="store_true", help="list the packs")
     sp.add_argument("--first", type=int, default=1, help="first button to use (default 1)")
     sp.add_argument("--no-power-on", action="store_true", help="don't change the power-on profile")
-    sp.add_argument("--stretch", action="store_true", help="also add the pack's 16:9 stretch versions")
+    sp.add_argument("--no-stretch", action="store_true",
+                    help="leave out the pack's 16:9 stretch versions (included by default)")
     sp.set_defaults(func=cmd_pack)
 
     sp = add("buttons", help="list or change the remote's profile buttons",
