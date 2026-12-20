@@ -146,5 +146,28 @@ class Wizard(unittest.TestCase):
         wizard.STAGED.clear()
 
 
+    def test_fine_tune_picks_by_button_and_can_cancel(self):
+        from tinklebud.profmap import ProfMap
+        setup.save(self.root, {"tink": {"model": "6x-ce"}, "display": {"output": "1080p120"},
+                               "sources": [{"name": "SNES", "input": "HD15/RGBS"}]})
+        pm = ProfMap()
+        pm.set(0, "Mine/Fav.rt6")
+        (self.root / "profile" / "prof.map").write_bytes(pm.to_bytes())
+        text = drive([
+            "1", "",        # card, manage
+            "5", "2", "",   # fine-tune: "Another profile", Enter on empty = cancel
+            "5", "1",       # fine-tune again: button 1 · Fav
+            "5", "n",       # a test is waiting: don't finish it now
+            "", "n",        # done, don't eject
+        ], [self.root])
+        self.assertIn("Button 1 · Fav", text)
+        self.assertIn("cancelled", text)
+        self.assertIn("Fill test ready", text)
+        self.assertIn("a fill test is already on your buttons", text)
+        self.assertNotIn("Button 2 · crop", text)     # test profiles aren't offered
+        data = json.loads((self.root / "tinklebud.json").read_text())
+        self.assertIn("pending_fit_test", data)
+
+
 if __name__ == "__main__":
     unittest.main()

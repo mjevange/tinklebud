@@ -454,24 +454,27 @@ def _smap_for(data: dict) -> SettingsMap:
 
 def fine_tune_fill(ui: UI, root: Path) -> None:
     from . import fittest
-    from .profmap import ProfMap
     data = su.load(root) or {}
-    pm_path = card.profmap_path(root)
-    pm = ProfMap.load(pm_path) if pm_path.exists() else ProfMap()
-    start = pm.get(12) or pm.get(0)
-    if start and (root / card.PROFILE_DIR / start).is_file() and \
-            ui.yes_no(f"Fine-tune {start}? (the profile your RetroTINK starts with)"):
-        base = root / card.PROFILE_DIR / start
-    else:
-        base = _profile_path(ui, root, "Profile to fine-tune")
+    if data.get("pending_fit_test"):
+        ui.warn("a fill test is already on your buttons")
+        if ui.yes_no("Finish it now (say which button looked best)?"):
+            fittest.resume(ui, root, data, _smap_for(data))
+        return
+    base = pick_profile(ui, root, "Which profile should the fill test start from?")
+    if base is None:
+        ui.note("cancelled")
+        return
     fittest.start(ui, root, data, _smap_for(data), base)
 
 
-def _profile_path(ui: UI, root: Path, question: str, want_dir: bool = False) -> Path:
+def _profile_path(ui: UI, root: Path, question: str, want_dir: bool = False) -> Path | None:
+    """Type a path inside profile/ (Tab completes); an empty answer cancels (None)."""
     base = root / card.PROFILE_DIR
-    ui.note(f"Paths are inside {base}; Tab completes.")
+    ui.note(f"Paths are inside {base}; Tab completes; press Enter on an empty line to cancel.")
     while True:
-        rel = ui.text(question)
+        rel = ui.text(question, required=False)
+        if not rel:
+            return None
         p = Path(rel).expanduser()
         p = p if p.is_absolute() else base / rel
         if (p.is_dir() if want_dir else p.is_file()):
@@ -479,11 +482,36 @@ def _profile_path(ui: UI, root: Path, question: str, want_dir: bool = False) -> 
         ui.warn(f"not found: {p}")
 
 
+def pick_profile(ui: UI, root: Path, question: str = "Which profile?") -> Path | None:
+    """Choose a profile by remote button (or type a path). None = cancelled."""
+    from .profmap import ProfMap
+    pm_path = card.profmap_path(root)
+    pm = ProfMap.load(pm_path) if pm_path.exists() else ProfMap()
+    base = root / card.PROFILE_DIR
+    choices, labels = [], []
+    for label, rel in pm.entries():
+        if rel.startswith("_TINKleBUD "):          # a test's temporary profiles
+            continue
+        if rel and (base / rel).is_file() and base / rel not in choices:
+            choices.append(base / rel)
+            labels.append((f"{label.capitalize()} · {Path(rel).stem}", rel))
+    labels += [("Another profile: type its path", ""), ("Cancel", "")]
+    i = ui.menu(question, labels)
+    if i < len(choices):
+        return choices[i]
+    if i == len(choices):
+        return _profile_path(ui, root, "Profile")
+    return None
+
+
 def fit_pack(ui: UI, root: Path) -> None:
     if not su.load(root):
         ui.warn("set up the card first (console and TV)")
         return
     src = _profile_path(ui, root, "Pack folder or profile (e.g. _CRT Emulation/CRT TV and PVM Emulation by Kuro Houou)")
+    if src is None:
+        ui.note("cancelled")
+        return
     out = ui.text("Save the fitted copies in (inside profile/)", default="_Fitted")
     cli.main(["retarget", str(root), str(src), "--out-dir", str(root / card.PROFILE_DIR / out)])
 
@@ -494,12 +522,18 @@ def set_button(ui: UI, root: Path) -> None:
     if ui.yes_no("Clear it instead of setting a profile?", default=False):
         cli.main(["buttons", str(root), "clear", which])
         return
-    prof = _profile_path(ui, root, "Profile")
+    prof = pick_profile(ui, root, f"Which profile goes on {which}?")
+    if prof is None:
+        ui.note("cancelled")
+        return
     cli.main(["buttons", str(root), "set", which, str(prof)])
 
 
 def comparison_round(ui: UI, root: Path) -> None:
-    base = _profile_path(ui, root, "Profile to vary")
+    base = pick_profile(ui, root, "Which profile should the round vary?")
+    if base is None:
+        ui.note("cancelled")
+        return
     i = ui.menu("Which setting?", [label for label, _, _ in ROUND_SETTINGS])
     _label, key, default = ROUND_SETTINGS[i]
     values = ui.text("Values, comma-separated", default=default)
