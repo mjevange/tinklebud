@@ -28,6 +28,9 @@ use depends on what's on the card:
 **From the menu** works when the card still has the `.rbf` of the firmware your RetroTINK runs
 now (so it can boot first):
 
+(Confirmed on a 6X CE: TINKleBUD staged a new release next to the running 1.99.29 and the
+menu update installed it.)
+
 1. Put the card in the RetroTINK and power it on.
 2. Advanced Settings > OSD/Firmware > Check SD Card, and confirm.
 3. About 40 seconds: the LED flashes pink, then blue, then turns green.
