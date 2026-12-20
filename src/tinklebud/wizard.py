@@ -98,6 +98,7 @@ def pick_card(ui: UI, candidates=None, want: str | None = None):
         labels.append((card.card_title(info) if info else str(p), f"{what} · {where}"))
     labels += [(card.card_title(c), f"inserted, not mounted yet: I'll mount it · {c['device']}")
                for c in loose]
+    disks = []
     labels.append(("Type a folder path", "e.g. where your card is mounted"))
     if not found and not loose:
         ui.note("No card found. Is it inserted? You can also type where it's mounted.")
@@ -128,29 +129,51 @@ def pick_card(ui: UI, candidates=None, want: str | None = None):
 def fresh_card(ui: UI, target: Path, candidates=None, old: Path | None = None) -> Path:
     from . import fresh
     ui.heading("Build a fresh card")
-    ui.note("TINKleBUD never formats: the card must already be formatted (FAT32) and empty.")
     model = devices.get(["6x-ce", "4k"][ui.menu("Which RetroTINK?", ["RetroTINK 6X CE", "RetroTINK-4K"])])
     if old is None:
         cards = [p for p, k in card.find_cards(candidates) if k == "retrotink"]
         old = cards[0] if cards else None
-    fw_opts = [("Latest firmware (recommended)", "downloaded from RetroTINK; install with the Reset button")]
+    fw_opts = [("Newest firmware (recommended)", "downloaded from RetroTINK")]
     if old:
-        fw_opts.append((f"Same firmware as {old}", "your RetroTINK boots it as is"))
+        fw_opts.append((f"Same firmware as my current card", f"{old}: your RetroTINK boots it as is"))
     fw_opts.append(("Keep the stock image's firmware", "only if you know your RetroTINK runs it"))
-    pick = ui.menu("Firmware", fw_opts)
+    pick = ui.menu("Firmware for the new card", fw_opts)
     firmware = "latest" if pick == 0 else (str(old) if old and pick == 1 else "image")
+    running = ask_running_version(ui) if firmware == "latest" else None
     carry = old if old and ui.yes_no(f"Copy your own profiles, buttons and setup from {old}?") else None
-    res = fresh.build(target, model_key=model.key, firmware=firmware, carry_from=carry, say=ui.note)
+    res = fresh.build(target, model_key=model.key, firmware=firmware, carry_from=carry, say=ui.note,
+                      running=running)
     ui.ok(f"fresh card ready: {res.image}, firmware {res.firmware}")
-    if res.update_method:
-        ui.say("If your RetroTINK runs a different firmware version, or you're not sure, install with "
-               "the Reset button:")
-        from .firmware import UPDATE_STEPS
-        for n, step in enumerate(UPDATE_STEPS["reset"], 1):
-            ui.say(f"  {n}. {step}")
+    if res.update_method == "menu":
+        install_guide(ui, current=running, new=res.firmware.split()[0], bootable=True)
+    elif res.update_method == "reset":
+        install_guide(ui, current=None, new=res.firmware.split()[0], bootable=False)
+    elif firmware == "latest":
+        ui.ok("your RetroTINK already runs this version: it boots as normal, nothing to install")
     if not carry and ui.yes_no("Set up this card for your console and TV now?"):
         setup_flow(ui, target, auto=False, model=model)
     return target
+
+
+def ask_running_version(ui: UI) -> str | None:
+    """Which firmware the RetroTINK runs now (None = don't know)."""
+    from . import firmware as fw
+    try:
+        rels = fw.releases("experimental")
+    except fw.FirmwareError as e:
+        ui.warn(f"couldn't read RetroTINK's release list: {e}")
+        return None
+    ui.note("Your RetroTINK shows its version at the bottom of its menu, e.g. 'v1.99.29'.")
+    shown = rels[:5]
+    opts = [("I don't know", "the card gets the newest; you install it with the Reset button")]
+    opts += [(r.version + (" (newest)" if i == 0 else ""), r.date) for i, r in enumerate(shown)]
+    opts.append(("Another version: type it", ""))
+    i = ui.menu("Which firmware does your RetroTINK run now?", opts)
+    if i == 0:
+        return None
+    if i <= len(shown):
+        return shown[i - 1].version
+    return ui.text("Version (e.g. 1.98.2)").lstrip("vV")
 
 
 # --- describing the setup ---------------------------------------------------------------------

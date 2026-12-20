@@ -93,18 +93,23 @@ class Wizard(unittest.TestCase):
             return fresh.Result(files=1, image="Rt6x_1770_sdcard.zip", firmware="1.99.29",
                                 update_method="reset")
 
-        with mock.patch.object(fresh, "build", side_effect=fake_build) as build:
+        from tinklebud import firmware as fw
+        rels = [fw.Release("1.99.30", "2026-12-19", "u", None), fw.Release("1.99.29", "2026-12-12", "u", None)]
+        with mock.patch.object(fresh, "build", side_effect=fake_build) as build, \
+                mock.patch.object(fw, "releases", return_value=rels):
             text = drive([
                 "1",   # which card: the empty one is first
                 "",    # build a fresh card here: yes
                 "1",   # 6X CE
-                "",    # latest firmware
+                "",    # newest firmware
+                "3",   # it runs 1.99.29 (1 = don't know, 2 = 1.99.30)
                 "n",   # don't copy profiles from the old card
                 "n",   # don't set up now
                 "",    # jobs: done
                 "n",   # don't eject
             ], [blank, self.root])
         self.assertEqual(build.call_args.kwargs["firmware"], "latest")
+        self.assertEqual(build.call_args.kwargs["running"], "1.99.29")
         self.assertIn("Reset button", text)
 
 

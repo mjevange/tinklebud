@@ -19,14 +19,19 @@ class Result:
     firmware: str = ""
     update_method: str | None = None   # "menu", "reset" or None (nothing to update)
     carried: list = field(default_factory=list)
+    running: str | None = None
 
 
 def build(target: Path, model_key: str = "6x-ce", image: Path | None = None,
-          firmware: str = "latest", carry_from: Path | None = None, say=print) -> Result:
+          firmware: str = "latest", carry_from: Path | None = None, say=print,
+          running: str | None = None) -> Result:
     """Lay a stock image on an empty card, add firmware, carry over the user's own files.
 
     firmware: "latest" (download newest release), "image" (keep the image's own), or a path
     to a zip/folder/card to copy firmware from (e.g. the old card, to match what the Tink runs).
+    running: with "latest", the firmware version the RetroTINK runs now, if the user knows it.
+    Then that version's bitstream goes on the card too, so it boots and can update from the
+    menu (or, if it's already the newest, there's nothing to install). Unknown: Reset button.
     """
     target = Path(target)
     model = devices.get(model_key)
@@ -52,23 +57,41 @@ def build(target: Path, model_key: str = "6x-ce", image: Path | None = None,
         res.firmware = "the image's own"
     else:
         if firmware == "latest":
-            rel = fw.releases("experimental")[0]
+            rels = fw.releases("experimental")
+            rel = rels[0]
             say(f"Downloading firmware {rel.version}…")
-            blob = fw.fetch(rel.url)
-            fw.verify(blob, rel.sha256)
-            files = fw.firmware_files_in(blob)
+            files = fw.only_for_model(fw.firmware_files_in(_download(rel)), model.key)
             res.firmware = rel.version
             res.update_method = "reset"
+            if running and running == rel.version:
+                res.update_method = None          # already the newest: it just boots
+            elif running:
+                old = next((r for r in rels if r.version == running), None)
+                if old is None:
+                    say(f"Version {running} isn't on RetroTINK's release page; using the Reset button instead.")
+                else:
+                    say(f"Downloading your current firmware {old.version} so the card boots…")
+                    extra = fw.only_for_model(fw.firmware_files_in(_download(old)), model.key)
+                    files.update({n: d for n, d in extra.items() if n.lower().endswith(".rbf")})
+                    res.firmware = f"{rel.version} (and {old.version}, which your RetroTINK runs)"
+                    res.update_method = "menu"
         else:
             src = Path(firmware).expanduser()
             files = fw.firmware_files_in(src)
             res.firmware = f"copied from {src}"
             res.update_method = None
         fw.install_firmware(fw.only_for_model(files, model.key), target)
+    res.running = running
 
     if carry_from is not None:
         res.carried = carry_over(Path(carry_from), target)
     return res
+
+
+def _download(rel) -> bytes:
+    blob = fw.fetch(rel.url)
+    fw.verify(blob, rel.sha256)
+    return blob
 
 
 def carry_over(old: Path, new: Path) -> list:

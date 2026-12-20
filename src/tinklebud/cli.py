@@ -677,13 +677,17 @@ def cmd_init(args) -> int:
         raise ValueError(f"{target} isn't a folder; mount the empty card and give its folder")
     res = fresh.build(target, model_key=devices.get(args.model).key,
                       image=Path(args.image).expanduser() if args.image else None,
-                      firmware=args.firmware, carry_from=args.carry_from)
+                      firmware=args.firmware, carry_from=args.carry_from, running=args.running)
     print(f"\nFresh card ready at {target}:")
     print(f"  stock image: {res.image} ({res.files} files)")
     print(f"  firmware: {res.firmware}")
     if res.carried:
         print(f"  carried over from your old card: {len(res.carried)} file(s)")
-    if res.update_method:
+    if res.update_method == "menu":
+        print("\nThe card has the firmware your RetroTINK runs now, so it boots as normal; then "
+              "install the new one from the menu.")
+        _print_steps("menu")
+    elif res.update_method == "reset":
         from . import firmware as fw
         model = devices.get(args.model)
         prefix = "rt6x_" if model.key == "6x-ce" else "rt4k"
@@ -694,6 +698,8 @@ def cmd_init(args) -> int:
               "it works whatever version is installed.")
         _print_steps("reset")
         _print_steps("menu")
+    elif args.firmware == "latest":
+        print(f"\nYour RetroTINK already runs {res.firmware}: it boots as normal, nothing to install.")
     elif args.firmware != "image":
         print("\nThe card has the same firmware as the source you gave, so just put it in.")
     return 0
@@ -848,6 +854,8 @@ def build_parser() -> argparse.ArgumentParser:
                     help="latest (default; download newest), image (keep the image's), or a "
                          "zip/folder/card to copy firmware from (e.g. your old card)")
     sp.add_argument("--carry-from", help="an old card to copy your own profiles, buttons and setup from")
+    sp.add_argument("--running", help="the firmware version your RetroTINK runs now (menu footer, e.g. "
+                                      "1.99.29), so the card boots and you can update from the menu")
     sp.set_defaults(func=cmd_init)
 
     sp = add("buttons", help="list or change the remote's profile buttons",

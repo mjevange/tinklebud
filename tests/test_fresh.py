@@ -49,6 +49,33 @@ class Fresh(unittest.TestCase):
         self.assertEqual(ProfMap.load(t / "profile" / "prof.map").get(0), "Mine/Fav.rt6")
         self.assertIn("profile/Mine/Fav.rt6", res.carried)
 
+    def test_known_running_version_makes_card_bootable(self):
+        from unittest import mock
+        from tinklebud import firmware as fw
+        from tests.test_firmware import make_zip
+        new = make_zip({"rt4kup.bin": b"up30", "rt6x_199300.rbf": b"n", "rt4k_199300.rbf": b"4"})
+        old = make_zip({"rt4kup.bin": b"up29", "rt6x_199290.rbf": b"o"})
+        rels = [fw.Release("1.99.30", "", "new", None), fw.Release("1.99.29", "", "old", None)]
+        with mock.patch.object(fw, "releases", return_value=rels), \
+                mock.patch.object(fw, "fetch", side_effect=lambda url: {"new": new, "old": old}[url]):
+            res = fresh.build(self.target, image=self.dir / "image.zip", running="1.99.29",
+                              say=lambda *_: None)
+        names = sorted(p.name for p in self.target.iterdir() if p.is_file())
+        self.assertEqual(names, ["rt4kup.bin", "rt6x_1770.rbf", "rt6x_199290.rbf", "rt6x_199300.rbf"])
+        self.assertEqual((self.target / "rt4kup.bin").read_bytes(), b"up30")   # newest updater
+        self.assertEqual(res.update_method, "menu")
+
+    def test_running_newest_needs_no_install(self):
+        from unittest import mock
+        from tinklebud import firmware as fw
+        from tests.test_firmware import make_zip
+        new = make_zip({"rt4kup.bin": b"u", "rt6x_199300.rbf": b"n"})
+        with mock.patch.object(fw, "releases", return_value=[fw.Release("1.99.30", "", "new", None)]), \
+                mock.patch.object(fw, "fetch", return_value=new):
+            res = fresh.build(self.target, image=self.dir / "image.zip", running="1.99.30",
+                              say=lambda *_: None)
+        self.assertIsNone(res.update_method)
+
     def test_refuses_non_empty(self):
         (self.target / "something.txt").write_text("x")
         code, text = run("init", self.target, "--image", self.dir / "image.zip", "--firmware", "image")
