@@ -1,0 +1,60 @@
+{
+  "name": "Taster: try them all",
+  "about": "Twelve different CRT looks, one per button, all in 4:3 fill so only the look changes: flip through them at the TV to find what you like, then load the pack it came from.",
+  "folder": "_Packs/Taster",
+  "fill_crop": "console",
+  "shared": {
+    "scaling-crop-setup.aspect-correction": "4:3 (PAR)",
+    "scaling-crop-setup.scaling-mode": "Auto Fill"
+  },
+  "profiles": [
+    {
+      "name": "Sony KV-FV310",
+      "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/Sony KV-FV310 - 4K HDR BFI.rt4"
+    },
+    {
+      "name": "JVC TM-H150CG",
+      "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/JVC TM-H150CG - 4K HDR BFI.rt4"
+    },
+    {
+      "name": "Sony PVM 20L5",
+      "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/Sony PVM 20L5 - 4K HDR BFI.rt4"
+    },
+    {
+      "name": "JVC TM-H1950CG",
+      "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/JVC TM-H1950CG - 4K HDR BFI.rt4"
+    },
+    {
+      "name": "Toshiba AF44",
+      "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/Toshiba AF44 - 4K HDR BFI.rt4"
+    },
+    {
+      "name": "JVC D-Series D200",
+      "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/JVC D-Series-D200 - 4K HDR BFI.rt4"
+    },
+    {
+      "name": "Classic PVM",
+      "from": "_starter/_CRT Profiles/Classic PVM.rt6"
+    },
+    {
+      "name": "Classic BVM",
+      "from": "_starter/_CRT Profiles/Classic BVM.rt6"
+    },
+    {
+      "name": "Classic Consumer",
+      "from": "_starter/_CRT Profiles/Classic Consumer.rt6"
+    },
+    {
+      "name": "Classic Slot Mask",
+      "from": "_starter/_CRT Profiles/Classic Slot Mask.rt6"
+    },
+    {
+      "name": "Consumer Trinitron",
+      "from": "_CRT Emulation/Basic HDR CRT/Consumer Trinitron.rt4"
+    },
+    {
+      "name": "Hi-Res Dot Mask",
+      "from": "_CRT Emulation/Basic HDR CRT/Hi-Res Dot Mask.rt4"
+    }
+  ]
+}

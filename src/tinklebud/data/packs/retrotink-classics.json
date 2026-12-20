@@ -1,0 +1,40 @@
+{
+  "name": "RetroTINK Classics",
+  "about": "RetroTINK's own CRT looks made for the 6X CE: Classic PVM and Classic Consumer, in 4:3 fill (cropped for your console), each with a 16:9 stretch version.",
+  "folder": "_Packs/RetroTINK Classics",
+  "fill_crop": "console",
+  "shared": {
+    "scaling-crop-setup.aspect-correction": "4:3 (PAR)",
+    "scaling-crop-setup.scaling-mode": "Auto Fill"
+  },
+  "options": {
+    "stretch": "16:9 stretch versions (fill the whole screen; shapes a little wider)"
+  },
+  "profiles": [
+    {
+      "name": "Classic PVM Fill",
+      "from": "_starter/_CRT Profiles/Classic PVM.rt6"
+    },
+    {
+      "name": "Classic PVM Stretch",
+      "from": "_starter/_CRT Profiles/Classic PVM.rt6",
+      "optional": "stretch",
+      "set": {
+        "scaling-crop-setup.aspect-correction": "16:9 (PAR)"
+      }
+    },
+    {
+      "name": "Classic Consumer Fill",
+      "from": "_starter/_CRT Profiles/Classic Consumer.rt6"
+    },
+    {
+      "name": "Classic Consumer Stretch",
+      "from": "_starter/_CRT Profiles/Classic Consumer.rt6",
+      "optional": "stretch",
+      "set": {
+        "scaling-crop-setup.aspect-correction": "16:9 (PAR)"
+      }
+    }
+  ],
+  "power_on": "Classic PVM Fill"
+}

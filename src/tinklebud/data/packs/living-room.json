@@ -1,0 +1,40 @@
+{
+  "name": "Living-Room TVs",
+  "about": "The softer consumer-TV look most of us grew up with: Kuro Houou's Toshiba AF44 and JVC D-Series D200, as their author tuned them, in 4:3 fill (cropped for your console), each with a 16:9 stretch version.",
+  "folder": "_Packs/Living-Room TVs",
+  "fill_crop": "console",
+  "shared": {
+    "scaling-crop-setup.aspect-correction": "4:3 (PAR)",
+    "scaling-crop-setup.scaling-mode": "Auto Fill"
+  },
+  "options": {
+    "stretch": "16:9 stretch versions (fill the whole screen; shapes a little wider)"
+  },
+  "profiles": [
+    {
+      "name": "Toshiba AF44 Fill",
+      "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/Toshiba AF44 - 4K HDR BFI.rt4"
+    },
+    {
+      "name": "Toshiba AF44 Stretch",
+      "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/Toshiba AF44 - 4K HDR BFI.rt4",
+      "optional": "stretch",
+      "set": {
+        "scaling-crop-setup.aspect-correction": "16:9 (PAR)"
+      }
+    },
+    {
+      "name": "JVC D-Series D200 Fill",
+      "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/JVC D-Series-D200 - 4K HDR BFI.rt4"
+    },
+    {
+      "name": "JVC D-Series D200 Stretch",
+      "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/JVC D-Series-D200 - 4K HDR BFI.rt4",
+      "optional": "stretch",
+      "set": {
+        "scaling-crop-setup.aspect-correction": "16:9 (PAR)"
+      }
+    }
+  ],
+  "power_on": "Toshiba AF44 Fill"
+}

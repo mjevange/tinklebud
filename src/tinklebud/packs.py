@@ -21,13 +21,15 @@ class PackError(Exception):
 
 
 def available() -> list:
-    """[(key, name, about)] of the packs that ship with TINKleBUD."""
-    out = []
-    for f in sorted(resources.files("tinklebud").joinpath("data/packs").iterdir()):
+    """[(key, name, about)] of the packs that ship with TINKleBUD: recommended first, taster last."""
+    found = []
+    for f in resources.files("tinklebud").joinpath("data/packs").iterdir():
         if f.name.endswith(".json"):
             d = json.loads(f.read_text("utf-8"))
-            out.append((f.name[:-5], d["name"], d.get("about", "")))
-    return out
+            name = d["name"] + (" (recommended)" if d.get("recommended") else "")
+            rank = 0 if d.get("recommended") else (2 if f.name == "taster.json" else 1)
+            found.append((rank, d["name"], f.name[:-5], name, d.get("about", "")))
+    return [(key, name, about) for _r, _n, key, name, about in sorted(found)]
 
 
 def load(key: str) -> dict:
@@ -56,7 +58,7 @@ def keeps_output(model_key: str | None, source: Path) -> bool:
 
 
 def selected(pack: dict, include=()) -> list:
-    """The pack's profiles, minus optional ones not asked for."""
+    """The pack's profiles, minus optional ones not asked for (in pack order)."""
     return [p for p in pack["profiles"] if not p.get("optional") or p["optional"] in include]
 
 
@@ -76,6 +78,11 @@ def build(root: Path, pack: dict, smap, setup: dict | None, first_button: int = 
     fit_setup = {}
     if sources:
         fit_setup["main-menu.input-source"] = sources[0]["input"]
+    if pack.get("fill_crop") == "console":
+        from . import consoles
+        top, bottom = consoles.crop(sources[0].get("console") if sources else None)
+        fit_setup["scaling-crop-setup.top-trim"] = top
+        fit_setup["scaling-crop-setup.bottom-trim"] = bottom
     if disp.get("output"):
         fit_setup["hdmi-output.output-resolution"] = disp["output"]
     if disp.get("hdr"):

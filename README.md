@@ -66,16 +66,23 @@ and load a pack, so a card straight out of the packet boots with favourites on t
 ### Profile packs
 
 A pack is a recipe, not a bundle of files: it takes stock profiles that ship on every
-RetroTINK card, applies tuned settings, fits them to *your* setup and puts them on buttons.
+RetroTINK card, fits them to *your* setup (input, output, and a crop for your console so
+games fill the screen top to bottom) and puts them on buttons, each 4:3 fill with its 16:9
+stretch version right after it.
 
 | Pack | What you get |
 |---|---|
-| **Matty Pack** (`matty`) | Our tested and workshopped setup: the looks we liked best after seven rounds of side-by-side comparisons. Kuro Houou's Sony KV-FV310 (consumer Trinitron) and JVC TM-H150CG (pro monitor) CRT looks, each in 4:3 fill with its 16:9 stretch version right after it, on buttons 1-4 (stretch can be left out). Tuned on an SNES (RGB over HD-15) and an LG OLED. |
+| **Matty Pack** (`matty`, recommended) | Our tested and workshopped setup: the looks we liked best after seven rounds of side-by-side comparisons. Kuro Houou's Sony KV-FV310 (consumer Trinitron) and JVC TM-H150CG (pro monitor), with a touch more colour, bright HDR and Gen sync. Tuned on an SNES (RGB over HD-15) and an LG OLED. |
+| **Pro Monitors** (`pro-monitors`) | The sharp studio look: Kuro Houou's Sony PVM 20L5 and JVC TM-H1950CG, as their author tuned them. |
+| **Living-Room TVs** (`living-room`) | The softer consumer-TV look: Kuro Houou's Toshiba AF44 and JVC D-Series D200. |
+| **RetroTINK Classics** (`retrotink-classics`) | RetroTINK's own 6X CE looks: Classic PVM and Classic Consumer. |
+| **Taster: try them all** (`taster`) | Twelve different looks on buttons 1-12, all 4:3 fill: flip through to find what you like, then load that pack. |
 
 ```sh
 tinklebud pack --list
 tinklebud pack CARD matty               # fill, stretch, fill, stretch on 1-4, plus power-on
 tinklebud pack CARD matty --no-stretch  # just the two fills on 1-2
+tinklebud pack CARD taster              # twelve looks on 1-12
 ```
 
 New here? [docs/CONCEPTS.md](docs/CONCEPTS.md) explains what's in a profile.

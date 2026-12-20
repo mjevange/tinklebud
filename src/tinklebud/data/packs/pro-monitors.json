@@ -1,0 +1,40 @@
+{
+  "name": "Pro Monitors",
+  "about": "The sharp studio-monitor look: Kuro Houou's Sony PVM 20L5 and JVC TM-H1950CG, as their author tuned them, in 4:3 fill (cropped for your console), each with a 16:9 stretch version.",
+  "folder": "_Packs/Pro Monitors",
+  "fill_crop": "console",
+  "shared": {
+    "scaling-crop-setup.aspect-correction": "4:3 (PAR)",
+    "scaling-crop-setup.scaling-mode": "Auto Fill"
+  },
+  "options": {
+    "stretch": "16:9 stretch versions (fill the whole screen; shapes a little wider)"
+  },
+  "profiles": [
+    {
+      "name": "Sony PVM 20L5 Fill",
+      "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/Sony PVM 20L5 - 4K HDR BFI.rt4"
+    },
+    {
+      "name": "Sony PVM 20L5 Stretch",
+      "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/Sony PVM 20L5 - 4K HDR BFI.rt4",
+      "optional": "stretch",
+      "set": {
+        "scaling-crop-setup.aspect-correction": "16:9 (PAR)"
+      }
+    },
+    {
+      "name": "JVC TM-H1950CG Fill",
+      "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/JVC TM-H1950CG - 4K HDR BFI.rt4"
+    },
+    {
+      "name": "JVC TM-H1950CG Stretch",
+      "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/JVC TM-H1950CG - 4K HDR BFI.rt4",
+      "optional": "stretch",
+      "set": {
+        "scaling-crop-setup.aspect-correction": "16:9 (PAR)"
+      }
+    }
+  ],
+  "power_on": "Sony PVM 20L5 Fill"
+}

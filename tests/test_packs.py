@@ -35,6 +35,24 @@ class Packs(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_five_packs_recommended_first_taster_last(self):
+        av = packs.available()
+        self.assertEqual(len(av), 5)
+        self.assertEqual(av[0][:2], ("matty", "Matty Pack (recommended)"))
+        self.assertEqual(av[-1][0], "taster")
+        for key, _name, _about in av:
+            pack = packs.load(key)
+            for k in set(pack.get("shared", {})) | {k for e in pack["profiles"] for k in e.get("set", {})}:
+                MAP.get(k)
+            self.assertLessEqual(len(packs.selected(pack, {"stretch"})), 12)
+            self.assertEqual(pack.get("fill_crop"), "console")
+
+    def test_console_crop(self):
+        setup = dict(self.setup, sources=[{"name": "SMS", "console": "sms", "input": "HD15/RGBS"}])
+        written = packs.build(self.root, packs.load("matty"), MAP, setup, say=lambda *_: None)
+        body = Profile.load(written[0]).body
+        self.assertEqual(MAP.get("scaling-crop-setup.top-trim").decode(body, 2), -24)
+
     def test_matty_pack_ships_and_is_valid(self):
         self.assertIn("matty", [k for k, _, _ in packs.available()])
         pack = packs.load("matty")
