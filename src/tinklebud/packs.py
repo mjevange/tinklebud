@@ -1,0 +1,90 @@
+"""Profile packs: recipes that build a set of favourite profiles onto a card's buttons.
+
+A pack ships no profile files. It names stock profiles that come on every RetroTINK card,
+the settings to change on each, and the order for the remote's buttons; the profiles are
+then fitted to the user's own setup (input, output, HDR) like `retarget`.
+"""
+
+from __future__ import annotations
+
+import json
+from importlib import resources
+from pathlib import Path
+
+from . import card
+from .profile import Profile
+from .profmap import ProfMap
+
+
+class PackError(Exception):
+    pass
+
+
+def available() -> list:
+    """[(key, name, about)] of the packs that ship with TINKleBUD."""
+    out = []
+    for f in sorted(resources.files("tinklebud").joinpath("data/packs").iterdir()):
+        if f.name.endswith(".json"):
+            d = json.loads(f.read_text("utf-8"))
+            out.append((f.name[:-5], d["name"], d.get("about", "")))
+    return out
+
+
+def load(key: str) -> dict:
+    f = resources.files("tinklebud").joinpath(f"data/packs/{key}.json")
+    if not f.is_file():
+        raise PackError(f"no pack '{key}' (have: {', '.join(k for k, _, _ in available())})")
+    return json.loads(f.read_text("utf-8"))
+
+
+def _apply(smap, body, settings: dict) -> None:
+    for key, value in settings.items():
+        s = smap.get(key)
+        modes = (smap.modes_used(body) or [0]) if s.per_mode else [0]
+        for el in modes:
+            s.encode(body, value, el)
+
+
+def build(root: Path, pack: dict, smap, setup: dict | None, first_button: int = 1,
+          power_on: bool = True, say=print) -> list:
+    """Write the pack's profiles under profile/<folder>/, map them to buttons. Returns paths."""
+    root = Path(root)
+    profiles = pack["profiles"]
+    if first_button < 1 or first_button + len(profiles) - 1 > 12:
+        raise PackError(f"{len(profiles)} profiles don't fit on buttons from {first_button}")
+    setup = setup or {}
+    disp = setup.get("display") or {}
+    sources = setup.get("sources") or []
+    fit_setup = {}
+    if sources:
+        fit_setup["main-menu.input-source"] = sources[0]["input"]
+    if disp.get("output"):
+        fit_setup["hdmi-output.output-resolution"] = disp["output"]
+    if disp.get("hdr"):
+        fit_setup["hdmi-output.hdr"] = disp["hdr"]
+
+    folder = root / card.PROFILE_DIR / pack["folder"]
+    folder.mkdir(parents=True, exist_ok=True)
+    pm_path = card.profmap_path(root)
+    pm = ProfMap.load(pm_path) if pm_path.exists() else ProfMap()
+    if pm_path.exists():
+        card.backup_file(pm_path)
+    written = []
+    for n, entry in enumerate(profiles):
+        src = root / card.PROFILE_DIR / entry["from"]
+        if not src.is_file():
+            raise PackError(f"this card doesn't have the stock profile {entry['from']}")
+        prof = Profile.load(src)
+        _apply(smap, prof.body, pack.get("shared", {}))
+        _apply(smap, prof.body, entry.get("set", {}))
+        _apply(smap, prof.body, fit_setup)
+        target = folder / f"{entry['name']}{src.suffix}"
+        card.write_profile(prof, target)
+        rel = target.relative_to(root / card.PROFILE_DIR).as_posix()
+        pm.set(first_button - 1 + n, rel)
+        if power_on and entry["name"] == pack.get("power_on"):
+            pm.set(12, rel)
+        written.append(target)
+        say(f"button {first_button + n}: {entry['name']}")
+    card.atomic_write(pm_path, pm.to_bytes())
+    return written

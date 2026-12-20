@@ -706,6 +706,29 @@ def cmd_init(args) -> int:
     return 0
 
 
+def cmd_pack(args) -> int:
+    from . import packs
+    from . import setup as su
+
+    if args.list or not args.name:
+        for key, name, about in packs.available():
+            print(f"{key}: {name}\n    {about}")
+        return 0
+    root = card.find_root(args.card)
+    data = su.load(root)
+    if not data:
+        print("note: no setup on this card, so the pack keeps its profiles' own input/output "
+              "(run: tinklebud setup CARD --detect --save)")
+    model = devices.get(args.device or ((data or {}).get("tink") or {}).get("model")
+                        or devices.DEFAULT_MODEL)
+    pack = packs.load(args.name)
+    print(f"{pack['name']} -> buttons {args.first}-{args.first + len(pack['profiles']) - 1}"
+          + (", power-on" if not args.no_power_on and pack.get("power_on") else ""))
+    packs.build(root, pack, SettingsMap.bundled(model), data, first_button=args.first,
+                power_on=not args.no_power_on, say=lambda s: print("  " + s))
+    return 0
+
+
 # --- parser -----------------------------------------------------------------------------------
 
 
@@ -859,6 +882,16 @@ def build_parser() -> argparse.ArgumentParser:
                                       "1.99.29), so the card boots and you can update from the menu")
     sp.set_defaults(func=cmd_init)
 
+    sp = add("pack", help="load a profile pack (e.g. matty) onto the remote's buttons",
+             description="Builds a pack's profiles from the stock ones on the card, fitted to your "
+                         "setup, and puts them on buttons. 'tinklebud pack --list' shows the packs.")
+    sp.add_argument("card", nargs="?")
+    sp.add_argument("name", nargs="?", help="the pack, e.g. matty")
+    sp.add_argument("--list", action="store_true", help="list the packs")
+    sp.add_argument("--first", type=int, default=1, help="first button to use (default 1)")
+    sp.add_argument("--no-power-on", action="store_true", help="don't change the power-on profile")
+    sp.set_defaults(func=cmd_pack)
+
     sp = add("buttons", help="list or change the remote's profile buttons",
                         description="Examples: buttons CARD | buttons CARD set 3 'Folder/P.rt6' | "
                                     "buttons CARD set power-on 'Folder/P.rt6' | buttons CARD clear 3")
@@ -874,6 +907,11 @@ def build_parser() -> argparse.ArgumentParser:
 def _fw_error():
     from .firmware import FirmwareError
     return FirmwareError
+
+
+def _pack_error():
+    from .packs import PackError
+    return PackError
 
 
 def run_wizard() -> int:
@@ -893,7 +931,7 @@ def main(argv=None) -> int:
         return run_wizard()
     try:
         return args.func(args)
-    except (card.CardError, KeyError, ValueError, _fw_error()) as e:
+    except (card.CardError, KeyError, ValueError, _fw_error(), _pack_error()) as e:
         msg = e.args[0] if isinstance(e, KeyError) and e.args else e
         print(f"error: {msg}", file=sys.stderr)
         return 2

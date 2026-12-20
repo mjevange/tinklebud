@@ -1,0 +1,81 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from tinklebud import devices, packs
+from tinklebud.profile import Profile
+from tinklebud.profmap import ProfMap
+from tinklebud.settings_map import SettingsMap
+from tests.fixtures import make_profile
+from tests.test_cli import run
+
+SIX = devices.get("6x-ce")
+MAP = SettingsMap.bundled(SIX)
+KURO = "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou"
+
+
+class Packs(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "CARD"
+        kuro = self.root / "profile" / KURO
+        kuro.mkdir(parents=True)
+        (self.root / "rt6x_199300.rbf").write_bytes(b"")
+        for name in ("Sony KV-FV310 - 4K HDR BFI.rt4", "JVC TM-H150CG - 4K HDR BFI.rt4"):
+            p = make_profile()
+            MAP.get("main-menu.input-source").encode(p.body, "SCART/RGBS")
+            MAP.get("scaling-crop-setup.top-trim").encode(p.body, 1, 2)   # stores CP 240p settings
+            MAP.get("processing-effects-setup.scanline.strength").encode(p.body, 15)
+            (kuro / name).write_bytes(p.to_bytes())
+        self.setup = {"tink": {"model": "6x-ce"},
+                      "display": {"output": "1080p120", "hdr": "HDR10 [8-bit]"},
+                      "sources": [{"name": "SNES", "input": "HD15/RGBS"}]}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_matty_pack_ships_and_is_valid(self):
+        self.assertIn("matty", [k for k, _, _ in packs.available()])
+        pack = packs.load("matty")
+        keys = set(pack["shared"]) | {k for e in pack["profiles"] for k in e.get("set", {})}
+        for k in keys:
+            MAP.get(k)   # every setting name exists
+        self.assertEqual(len(pack["profiles"]), 6)
+
+    def test_build_fits_setup_and_maps_buttons(self):
+        written = packs.build(self.root, packs.load("matty"), MAP, self.setup, say=lambda *_: None)
+        self.assertEqual(len(written), 6)
+        kv = Profile.load(written[0])
+
+        def get(key, el=0):
+            return MAP.get(key).decode(kv.body, el)
+
+        self.assertEqual(get("main-menu.input-source"), "HD15/RGBS")          # fitted to setup
+        self.assertEqual(get("hdmi-output.output-resolution"), "1080p120")
+        self.assertEqual(get("scaling-crop-setup.top-trim", 2), -16)          # the recipe
+        self.assertEqual(get("color-correction-setup.saturation"), 0.3)
+        self.assertEqual(get("hdmi-output.sync-lock"), "Gen")
+        self.assertEqual(get("bfi"), "Off")
+        self.assertEqual(get("processing-effects-setup.scanline.strength"), 15)
+        tm = Profile.load(written[2])
+        self.assertEqual(MAP.get("processing-effects-setup.scanline.strength").decode(tm.body), 30)
+        pm = ProfMap.load(self.root / "profile" / "prof.map")
+        self.assertEqual(pm.get(0), "_Packs/Matty Pack/KV Fill.rt4")
+        self.assertEqual(pm.get(12), "_Packs/Matty Pack/KV Fill.rt4")       # power-on
+
+    def test_cli_pack_from_button_7(self):
+        code, _ = run("pack", self.root, "matty", "--first", "7", "--no-power-on")
+        self.assertEqual(code, 0)
+        pm = ProfMap.load(self.root / "profile" / "prof.map")
+        self.assertEqual(pm.get(6), "_Packs/Matty Pack/KV Fill.rt4")
+        self.assertEqual(pm.get(12), "")
+
+    def test_missing_stock_profile(self):
+        (self.root / "profile" / KURO / "Sony KV-FV310 - 4K HDR BFI.rt4").unlink()
+        code, text = run("pack", self.root, "matty")
+        self.assertEqual(code, 2)
+        self.assertIn("doesn't have the stock profile", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

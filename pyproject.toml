@@ -18,4 +18,4 @@ tinklebud = "tinklebud.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-tinklebud = ["data/*.json", "data/*.md"]
+tinklebud = ["data/*.json", "data/*.md", "data/packs/*.json"]

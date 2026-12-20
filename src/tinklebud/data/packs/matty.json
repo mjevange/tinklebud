@@ -1,0 +1,34 @@
+{
+  "name": "Matty Pack",
+  "about": "Two CRT looks by Kuro Houou (Sony KV-FV310 consumer Trinitron, JVC TM-H150CG pro monitor), dialled in over seven rounds: 4:3 filling the screen top to bottom, a touch more colour, bright HDR, lighter mask, Gen sync, no BFI. Tuned on an SNES (RGB over HD-15) and an LG OLED; the crop suits 224-line SNES games.",
+  "folder": "_Packs/Matty Pack",
+  "shared": {
+    "scaling-crop-setup.aspect-correction": "4:3 (PAR)",
+    "scaling-crop-setup.scaling-mode": "Auto Fill",
+    "scaling-crop-setup.top-trim": -16,
+    "scaling-crop-setup.bottom-trim": -8,
+    "color-correction-setup.saturation": 0.3,
+    "color-correction-setup.smpte-2084-pq": "2500.0 nits",
+    "processing-effects-setup.mask.strength": -6,
+    "processing-effects-setup.horizontal-blur.function": "Off",
+    "sample-rate-detection.link-scaler-vert": "Off",
+    "hdmi-output.sync-lock": "Gen",
+    "black-frame-insertion-setup.min-bfi-limit": "Off",
+    "black-frame-insertion-setup.lcd-saver": "Off",
+    "bfi": "Off"
+  },
+  "profiles": [
+    {"name": "KV Fill", "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/Sony KV-FV310 - 4K HDR BFI.rt4"},
+    {"name": "KV Stretch", "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/Sony KV-FV310 - 4K HDR BFI.rt4",
+     "set": {"scaling-crop-setup.aspect-correction": "16:9 (PAR)"}},
+    {"name": "TM Fill", "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/JVC TM-H150CG - 4K HDR BFI.rt4",
+     "set": {"processing-effects-setup.scanline.strength": 30}},
+    {"name": "TM Stretch", "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/JVC TM-H150CG - 4K HDR BFI.rt4",
+     "set": {"processing-effects-setup.scanline.strength": 30, "scaling-crop-setup.aspect-correction": "16:9 (PAR)"}},
+    {"name": "KV Definition", "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/Sony KV-FV310 - 4K HDR BFI.rt4",
+     "set": {"processing-effects-setup.mask.strength": -3}},
+    {"name": "TM Definition", "from": "_CRT Emulation/CRT TV and PVM Emulation by Kuro Houou/JVC TM-H150CG - 4K HDR BFI.rt4",
+     "set": {"processing-effects-setup.scanline.strength": 30, "processing-effects-setup.mask.strength": 0}}
+  ],
+  "power_on": "KV Fill"
+}
