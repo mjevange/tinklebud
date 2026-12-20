@@ -6,8 +6,9 @@ Edit **RetroTINK profiles** (`.rt4` / `.rt6`) and the **remote's profile buttons
 from the SD card on your computer. No serial cable, Wi-Fi bridge or extra hardware needed.
 
 Built for the **RetroTINK 6X CE**, which has no serial-over-USB, so tools that talk to a live
-scaler can't reach it. It works the same with RetroTINK-4K cards, since both use the same
-profile format.
+scaler can't reach it. It also handles the RetroTINK-4K Pro and 4K CE, which use the same
+profile format (tested by us on a 6X CE; the 4K support follows Cruller's map, measured on a
+4K Pro).
 
 - Read any profile as plain settings: `HDR: HDR10 [8-bit]`, `Output Resolution: 1080p120`, …
 - Change settings, or copy whole groups (your fit, look or colour) from one profile to many,
@@ -53,9 +54,28 @@ The **wizard** finds your card, reads what's already on it, and asks you to conf
    showed a picture and puts your buttons back.
 
 Then it offers the everyday jobs: check your buttons, fit a community profile pack to your
-setup, set buttons, and make comparison rounds to find your favourite look
-([docs/DIAL-IN.md](docs/DIAL-IN.md)). It can also **build a fresh card** from RetroTINK's stock
-image with the newest firmware ([docs/FIRMWARE.md](docs/FIRMWARE.md)).
+setup, set buttons, load a ready-made **profile pack** onto your buttons, update the card's
+firmware, and make comparison rounds to find your favourite look
+([docs/DIAL-IN.md](docs/DIAL-IN.md)).
+
+It can also start from scratch: **format a new SD card** for the RetroTINK (FAT32, after you
+type the device name to confirm), lay down RetroTINK's stock image with the newest firmware,
+and load a pack, so a card straight out of the packet boots with favourites on the remote
+([docs/FIRMWARE.md](docs/FIRMWARE.md)).
+
+### Profile packs
+
+A pack is a recipe, not a bundle of files: it takes stock profiles that ship on every
+RetroTINK card, applies tuned settings, fits them to *your* setup and puts them on buttons.
+
+| Pack | What you get |
+|---|---|
+| **Matty Pack** (`matty`) | Kuro Houou's Sony KV-FV310 (consumer Trinitron) and JVC TM-H150CG (pro monitor) CRT looks, each in 4:3 fill, 16:9 stretch and a stronger-mask "definition" version: buttons 1-6. Tuned over seven comparison rounds on an SNES (RGB over HD-15) and an LG OLED. |
+
+```sh
+tinklebud pack --list
+tinklebud pack CARD matty            # buttons 1-6 and the power-on profile
+```
 
 New here? [docs/CONCEPTS.md](docs/CONCEPTS.md) explains what's in a profile.
 

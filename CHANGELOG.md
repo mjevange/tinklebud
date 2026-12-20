@@ -6,13 +6,28 @@ Usable by anyone: a guided wizard and a one-line install.
 
 - **Wizard**: `tinklebud` with no command. Finds your card, auto-detects what it can, asks for
   each console *and how it's connected*, your TV's output and HDR, then offers the everyday
-  jobs (check, fit a pack, buttons, comparison rounds, output test).
+  jobs (check, fit a pack, buttons, packs, comparison rounds, output test, firmware).
+- Confirmed end to end on a 6X CE: format a new card, stock image + firmware, setup, Matty
+  Pack, boot with all buttons working; and a firmware update staged by TINKleBUD installed
+  from the Tink's menu.
 - **Output test**: test profiles per output mode on spare buttons; the next run asks which
   worked, saves them and restores your buttons. Warns about Keep Cur. Res.
 - **`init`**: build a fresh card from RetroTINK's stock SD image, with the newest firmware or
   your old card's, optionally carrying over your profiles, buttons and setup.
 - **`firmware`**: download RetroTINK's newest release (SHA-256 checked) or copy one onto a card,
   with menu vs Reset-button install guidance.
+- **Profile packs**: recipes applied to stock profiles and fitted to your setup;
+  `tinklebud pack CARD matty`. The **Matty Pack** ships first. The wizard offers a pack after
+  building a fresh card.
+- **Format**: the wizard can format a removable card as FAT32 for the RetroTINK (typed
+  device-name confirmation; Linux).
+- **Which firmware runs now?**: a known version makes a fresh card boot as normal (menu
+  update, or nothing to install); unknown gets the Reset-button guide.
+- **Firmware** copies only your model's bitstream (`--all-models` for all); install steps are
+  explained in plain words after staging.
+- RetroTINK-4K Pro and 4K CE listed separately.
+- Wizard polish: goal-based first menu, arrow-key menus, cards named by reader and size,
+  unmounted cards mounted for you, safe eject at the end, live download progress.
 - Console connection table (`consoles.json`), card auto-discovery, `python -m tinklebud`.
 - `run.sh` / `install.sh` for `curl … | bash`, served from GitHub Pages.
 - Docs: FIRMWARE.md; README quick start with a generated wizard screenshot.

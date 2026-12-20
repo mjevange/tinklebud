@@ -53,7 +53,13 @@ tinklebud init /media/you/BLANK --carry-from /media/you/OLDCARD
 tinklebud init /media/you/BLANK --firmware /media/you/OLDCARD   # same firmware as your old card
 ```
 
-- The card must already be **formatted (FAT32) and empty**. TINKleBUD never formats anything.
+- The card must be **formatted (FAT32) and empty**. `init` never formats; the wizard can
+  format a removable card for you (Linux), after you type its device name to confirm.
+  RetroTINK asks for FAT32; nothing says exFAT works. Cards above 32 GB are beyond RetroTINK's
+  official limit but are reported to work once formatted FAT32.
+- If you know which firmware your RetroTINK runs (`--running 1.99.29`, or the wizard's
+  question), that version goes on the card too, so it boots as normal and you update from the
+  menu; if it already runs the newest, there's nothing to install.
 - It downloads RetroTINK's stock SD image for the model (for the 6X CE that image includes an
   older firmware, 1.77), then adds the firmware you chose.
 - `--carry-from` copies your own profiles (the ones your RetroTINK saved, plus everything on
