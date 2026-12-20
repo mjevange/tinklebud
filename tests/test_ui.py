@@ -39,6 +39,13 @@ class UITests(unittest.TestCase):
         u.heading("Hi")
         self.assertNotIn("\033[", out.getvalue())
 
+    def test_banner_spells_the_name(self):
+        from tinklebud.ui import BANNER
+        rows = BANNER.strip("\n").splitlines()
+        self.assertEqual(len(rows), 4)
+        # the lowercase l sits between K and e: "| |" columns right after K's "/ /"
+        self.assertIn("| |/ / | |  ___", rows[1])
+
     def test_running_out_of_answers_quits(self):
         u, _ = ui()
         with self.assertRaises(Quit):
