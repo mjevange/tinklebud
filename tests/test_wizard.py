@@ -125,5 +125,20 @@ class Wizard(unittest.TestCase):
         self.assertIn("that's the newest release", text)
 
 
+    def test_firmware_staging_shows_install_guide(self):
+        setup.save(self.root, {"tink": {"model": "6x-ce"}, "display": {"output": "1080p120"},
+                               "sources": [{"name": "SNES", "input": "HD15/RGBS"}]})
+        from tinklebud import firmware as fw
+        newer = fw.Release("1.99.30", "2026-12-19", "u", None)
+        with mock.patch.object(fw, "releases", return_value=[newer]), \
+                mock.patch.object(wizard.cli, "main", return_value=0) as cli_main:
+            text = drive(["1", "", "6", "y", "", "n"], [self.root])
+        self.assertEqual(cli_main.call_args.args[0][-1], "--latest")
+        self.assertIn("Next: install it on your RetroTINK", text)
+        self.assertIn("Check SD Card", text)
+        self.assertIn("running 1.99.29 until you install 1.99.30", text)
+        wizard.STAGED.clear()
+
+
 if __name__ == "__main__":
     unittest.main()

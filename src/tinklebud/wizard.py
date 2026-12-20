@@ -180,6 +180,35 @@ def update_firmware(ui: UI, root: Path) -> None:
     ui.note("RetroTINK marks these releases experimental; they're the only ones that support the 6X CE.")
     if ui.yes_no(f"Put {latest.version} on this card? (your current firmware stays, so it still boots)"):
         cli.main(["firmware", str(root), "--latest"])
+        install_guide(ui, current=version, new=latest.version, bootable=bool(version))
+        STAGED.append(latest.version)
+
+
+STAGED: list = []  # firmware versions put on the card this session (for the reminder at eject)
+
+
+def install_guide(ui: UI, current: str | None, new: str, bootable: bool) -> None:
+    """Plain-words steps for installing firmware that's on the card."""
+    ui.heading("Next: install it on your RetroTINK")
+    ui.say(f"  The new firmware is on the card, but your RetroTINK keeps running "
+           f"{current or 'its current firmware'} until you install {new}.")
+    if bootable:
+        steps = [
+            "Eject the card here, put it in the RetroTINK and power it on (it boots as normal).",
+            "Open the menu: Advanced Settings > OSD/Firmware > Firmware Update > Check SD Card.",
+            "Confirm. Don't unplug it now: about 40 s, the LED flashes pink, then blue, then green.",
+            f"Done: the menu footer shows v{new}.",
+        ]
+    else:
+        steps = [
+            "Eject the card here. With the RetroTINK unplugged, put the card in.",
+            "Hold down the Reset button, then plug the power back in. The install starts by itself.",
+            "Don't unplug it now: about 40 s, the LED flashes pink, then blue, then green.",
+            f"Done: the menu footer shows v{new}.",
+        ]
+    for n, step in enumerate(steps, 1):
+        ui.say(f"  {n}. {step}")
+    ui.warn("Blinking red LED = the install failed: unplug, bring the card back, run tinklebud again.")
 
 
 # --- setup ------------------------------------------------------------------------------------
@@ -300,6 +329,9 @@ def jobs(ui: UI, root: Path) -> None:
         else:
             if ui.yes_no("Safely eject the card now, so you can take it out?") and card.unmount(root):
                 ui.ok("card ejected: you can take it out")
+                if STAGED:
+                    ui.note(f"Reminder: install {STAGED[-1]} on the RetroTINK: Advanced Settings > "
+                            f"OSD/Firmware > Check SD Card.")
             else:
                 ui.note("Eject the card properly before taking it out.")
             return
