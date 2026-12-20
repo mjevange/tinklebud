@@ -57,18 +57,18 @@ class CardTests(unittest.TestCase):
              "rm": True, "hotplug": True, "fstype": None, "mountpoints": [], "children": [
                  {"name": "sda1", "path": "/dev/sda1", "size": "958.9M", "fstype": "vfat", "label": None,
                   "model": None, "vendor": None, "rm": True, "hotplug": True,
-                  "mountpoints": ["/run/media/me/C678-943E"]}]}]})
+                  "mountpoints": ["/run/media/me/1A2B-3C4D"]}]}]})
         info = card.removable_partitions(sample)[0]
         self.assertEqual(info["reader"], "SanDisk SDDR-113")
-        self.assertEqual(info["mounts"], ["/run/media/me/C678-943E"])
+        self.assertEqual(info["mounts"], ["/run/media/me/1A2B-3C4D"])
         self.assertEqual(card.card_title(info), "SD card · 959 MB · SanDisk SDDR-113")
         self.assertEqual(card.unmounted_cards(sample), [])
         self.assertEqual(card.nice_size("29.7G"), "29.7 GB")
 
     def test_mount_parses_udisksctl(self):
         from unittest import mock
-        with mock.patch.object(card, "_run", return_value="Mounted /dev/sda1 at /run/media/me/C678-943E\n"):
-            self.assertEqual(card.mount("/dev/sda1"), Path("/run/media/me/C678-943E"))
+        with mock.patch.object(card, "_run", return_value="Mounted /dev/sda1 at /run/media/me/1A2B-3C4D\n"):
+            self.assertEqual(card.mount("/dev/sda1"), Path("/run/media/me/1A2B-3C4D"))
         with mock.patch.object(card, "_run", return_value=None):
             with self.assertRaises(card.CardError):
                 card.mount("/dev/sda1")

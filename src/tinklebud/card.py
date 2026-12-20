@@ -88,7 +88,7 @@ def removable_partitions(lsblk_json: str | None = None) -> list:
     """Removable FAT/exFAT partitions (Linux, via lsblk), mounted or not.
 
     [{'device': '/dev/sda1', 'size': '958.9M', 'label': '', 'reader': 'SanDisk SDDR-113',
-      'mounts': ['/run/media/me/C678-943E']}]
+      'mounts': ['/run/media/me/1A2B-3C4D']}]
     """
     import json
     raw = lsblk_json if lsblk_json is not None else _run(
