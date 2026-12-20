@@ -1,6 +1,6 @@
 {
   "name": "Taster: try them all",
-  "about": "Twelve different CRT looks, one per button, all in 4:3 fill so only the look changes: flip through them at the TV to find what you like, then load the pack it came from.",
+  "about": "A dozen-or-so different CRT looks, one per button, all in 4:3 fill so only the look changes: flip through them at the TV to find what you like, then load the pack it came from.",
   "folder": "_Packs/Taster",
   "fill_crop": "console",
   "shared": {
@@ -34,19 +34,31 @@
     },
     {
       "name": "Classic PVM",
-      "from": "_starter/_CRT Profiles/Classic PVM.rt6"
+      "from": "_starter/_CRT Profiles/Classic PVM.rt6",
+      "only": [
+        "6x-ce"
+      ]
     },
     {
       "name": "Classic BVM",
-      "from": "_starter/_CRT Profiles/Classic BVM.rt6"
+      "from": "_starter/_CRT Profiles/Classic BVM.rt6",
+      "only": [
+        "6x-ce"
+      ]
     },
     {
       "name": "Classic Consumer",
-      "from": "_starter/_CRT Profiles/Classic Consumer.rt6"
+      "from": "_starter/_CRT Profiles/Classic Consumer.rt6",
+      "only": [
+        "6x-ce"
+      ]
     },
     {
       "name": "Classic Slot Mask",
-      "from": "_starter/_CRT Profiles/Classic Slot Mask.rt6"
+      "from": "_starter/_CRT Profiles/Classic Slot Mask.rt6",
+      "only": [
+        "6x-ce"
+      ]
     },
     {
       "name": "Consumer Trinitron",
@@ -55,6 +67,33 @@
     {
       "name": "Hi-Res Dot Mask",
       "from": "_CRT Emulation/Basic HDR CRT/Hi-Res Dot Mask.rt4"
+    },
+    {
+      "name": "PVM 600 TVL",
+      "from": "_CRT Emulation/Basic HDR CRT/PVM 600 TVL.rt4",
+      "only": [
+        "4k-pro",
+        "4k-ce",
+        "4k"
+      ]
+    },
+    {
+      "name": "BVM 1000 TVL",
+      "from": "_CRT Emulation/Basic HDR CRT/BVM 1000 TVL.rt4",
+      "only": [
+        "4k-pro",
+        "4k-ce",
+        "4k"
+      ]
+    },
+    {
+      "name": "Consumer Slot Mask",
+      "from": "_CRT Emulation/Basic HDR CRT/Consumer Slot Mask.rt4",
+      "only": [
+        "4k-pro",
+        "4k-ce",
+        "4k"
+      ]
     }
   ]
 }

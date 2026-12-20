@@ -714,7 +714,7 @@ def cmd_pack(args) -> int:
     from . import setup as su
 
     if args.list or not args.name:
-        for key, name, about in packs.available():
+        for key, name, about in packs.available(args.device and devices.get(args.device).key):
             print(f"{key}: {name}\n    {about}")
         return 0
     root = card.find_root(args.card)
@@ -726,7 +726,7 @@ def cmd_pack(args) -> int:
                         or devices.DEFAULT_MODEL)
     pack = packs.load(args.name)
     include = set() if args.no_stretch else {"stretch"}
-    count = len(packs.selected(pack, include))
+    count = len(packs.selected(pack, include, model.key))
     print(f"{pack['name']} -> buttons {args.first}-{args.first + count - 1}"
           + (", power-on" if not args.no_power_on and pack.get("power_on") else ""))
     packs.build(root, pack, SettingsMap.bundled(model), data, first_button=args.first,

@@ -20,12 +20,17 @@ class PackError(Exception):
     pass
 
 
-def available() -> list:
-    """[(key, name, about)] of the packs that ship with TINKleBUD: recommended first, taster last."""
+def available(model_key: str | None = None) -> list:
+    """[(key, name, about)] of the packs that ship with TINKleBUD: recommended first, taster last.
+
+    With a model, only packs whose stock profiles that model's cards have.
+    """
     found = []
     for f in resources.files("tinklebud").joinpath("data/packs").iterdir():
         if f.name.endswith(".json"):
             d = json.loads(f.read_text("utf-8"))
+            if model_key and d.get("models") and model_key not in d["models"]:
+                continue
             name = d["name"] + (" (recommended)" if d.get("recommended") else "")
             rank = 0 if d.get("recommended") else (2 if f.name == "taster.json" else 1)
             found.append((rank, d["name"], f.name[:-5], name, d.get("about", "")))
@@ -57,9 +62,11 @@ def keeps_output(model_key: str | None, source: Path) -> bool:
     return model_key == "6x-ce" and Path(source).suffix.lower() == ".rt4"
 
 
-def selected(pack: dict, include=()) -> list:
-    """The pack's profiles, minus optional ones not asked for (in pack order)."""
-    return [p for p in pack["profiles"] if not p.get("optional") or p["optional"] in include]
+def selected(pack: dict, include=(), model_key: str | None = None) -> list:
+    """The pack's profiles, minus optional ones not asked for and ones for other models."""
+    return [p for p in pack["profiles"]
+            if (not p.get("optional") or p["optional"] in include)
+            and (not model_key or not p.get("only") or model_key in p["only"])]
 
 
 def build(root: Path, pack: dict, smap, setup: dict | None, first_button: int = 1,
@@ -69,7 +76,10 @@ def build(root: Path, pack: dict, smap, setup: dict | None, first_button: int = 
     include: optional parts to add, e.g. {"stretch"}.
     """
     root = Path(root)
-    profiles = selected(pack, include)
+    model_key = getattr(getattr(smap, "model", None), "key", None)
+    if model_key and pack.get("models") and model_key not in pack["models"]:
+        raise PackError(f"the {pack['name']} pack is for {', '.join(pack['models'])} cards only")
+    profiles = selected(pack, include, model_key)
     if first_button < 1 or first_button + len(profiles) - 1 > 12:
         raise PackError(f"{len(profiles)} profiles don't fit on buttons from {first_button}")
     setup = setup or {}
@@ -107,7 +117,6 @@ def build(root: Path, pack: dict, smap, setup: dict | None, first_button: int = 
         prof = Profile.load(src)
         _apply(smap, prof.body, pack.get("shared", {}))
         _apply(smap, prof.body, entry.get("set", {}))
-        model_key = getattr(getattr(smap, "model", None), "key", None)
         fit = {k: v for k, v in fit_setup.items()
                if not (k == "hdmi-output.output-resolution" and keeps_output(model_key, src))}
         _apply(smap, prof.body, fit)

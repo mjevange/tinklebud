@@ -198,7 +198,9 @@ def fresh_card(ui: UI, target: Path, candidates=None, old: Path | None = None) -
 
 def load_pack(ui: UI, root: Path, first: int | None = None) -> None:
     from . import packs
-    available = packs.available()
+    data = su.load(root) or {}
+    model = devices.get((data.get("tink") or {}).get("model") or devices.DEFAULT_MODEL)
+    available = packs.available(model.key)
     if not available:
         ui.warn("no packs available")
         return
@@ -206,13 +208,11 @@ def load_pack(ui: UI, root: Path, first: int | None = None) -> None:
     pack = packs.load(available[i][0])
     include = {opt for opt, text in (pack.get("options") or {}).items()
                if ui.yes_no(f"Add {text}?", default=True)}
-    count = len(packs.selected(pack, include))
+    count = len(packs.selected(pack, include, model.key))
     if first is None:
         first = int(ui.text(f"First button ({count} profiles; replaces what's there)", default="1"))
     power = bool(pack.get("power_on")) and ui.yes_no(
         f"Also make '{pack['power_on']}' the profile the RetroTINK starts with?")
-    data = su.load(root) or {}
-    model = devices.get((data.get("tink") or {}).get("model") or devices.DEFAULT_MODEL)
     packs.build(root, pack, SettingsMap.bundled(model), data, first_button=first, power_on=power,
                 say=ui.ok, include=include)
     ui.ok(f"{pack['name']} loaded: try the buttons at your TV")

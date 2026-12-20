@@ -44,8 +44,24 @@ class Packs(unittest.TestCase):
             pack = packs.load(key)
             for k in set(pack.get("shared", {})) | {k for e in pack["profiles"] for k in e.get("set", {})}:
                 MAP.get(k)
-            self.assertLessEqual(len(packs.selected(pack, {"stretch"})), 12)
+            for model in ("6x-ce", "4k-pro", "4k-ce"):
+                self.assertLessEqual(len(packs.selected(pack, {"stretch"}, model)), 12)
             self.assertEqual(pack.get("fill_crop"), "console")
+
+    def test_model_aware_packs(self):
+        six = [k for k, _, _ in packs.available("6x-ce")]
+        four = [k for k, _, _ in packs.available("4k-pro")]
+        self.assertIn("retrotink-classics", six)
+        self.assertNotIn("retrotink-classics", four)
+        taster = packs.load("taster")
+        six_names = [p["name"] for p in packs.selected(taster, (), "6x-ce")]
+        four_names = [p["name"] for p in packs.selected(taster, (), "4k-ce")]
+        self.assertIn("Classic PVM", six_names)
+        self.assertNotIn("Classic PVM", four_names)
+        self.assertIn("PVM 600 TVL", four_names)
+        with self.assertRaises(packs.PackError):
+            packs.build(self.root, packs.load("retrotink-classics"),
+                        SettingsMap.bundled(devices.get("4k-pro")), self.setup, say=lambda *_: None)
 
     def test_console_crop(self):
         setup = dict(self.setup, sources=[{"name": "SMS", "console": "sms", "input": "HD15/RGBS"}])

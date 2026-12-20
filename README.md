@@ -75,8 +75,12 @@ stretch version right after it.
 | **Matty Pack** (`matty`, recommended) | Our tested and workshopped setup: the looks we liked best after seven rounds of side-by-side comparisons. Kuro Houou's Sony KV-FV310 (consumer Trinitron) and JVC TM-H150CG (pro monitor), with a touch more colour, bright HDR and Gen sync. Tuned on an SNES (RGB over HD-15) and an LG OLED. |
 | **Pro Monitors** (`pro-monitors`) | The sharp studio look: Kuro Houou's Sony PVM 20L5 and JVC TM-H1950CG, as their author tuned them. |
 | **Living-Room TVs** (`living-room`) | The softer consumer-TV look: Kuro Houou's Toshiba AF44 and JVC D-Series D200. |
-| **RetroTINK Classics** (`retrotink-classics`) | RetroTINK's own 6X CE looks: Classic PVM and Classic Consumer. |
-| **Taster: try them all** (`taster`) | Twelve different looks on buttons 1-12, all 4:3 fill: flip through to find what you like, then load that pack. |
+| **RetroTINK Classics** (`retrotink-classics`) | RetroTINK's own 6X CE looks: Classic PVM and Classic Consumer (6X CE cards only). |
+| **Taster: try them all** (`taster`) | A dozen-or-so different looks, one per button, all 4:3 fill: flip through to find what you like, then load that pack. |
+
+Packs work on the 6X CE and the RetroTINK-4K Pro and CE: every profile they use ships on that
+model's stock card (checked against RetroTINK's images), and the list only offers packs your
+model has.
 
 ```sh
 tinklebud pack --list
