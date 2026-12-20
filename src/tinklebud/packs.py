@@ -45,11 +45,29 @@ def _apply(smap, body, settings: dict) -> None:
             s.encode(body, value, el)
 
 
+def keeps_output(model_key: str | None, source: Path) -> bool:
+    """Leave the output resolution alone on a RetroTINK-4K profile loaded by a 6X CE.
+
+    A .rt4 asks for 4K output and stores scaling worked out for a 4K picture. The 6X CE can't
+    output 4K, so on load it converts the whole profile to its own output mode. Changing the
+    output setting first stops that conversion and leaves a 4K-sized picture on a 1080p screen.
+    """
+    return model_key == "6x-ce" and Path(source).suffix.lower() == ".rt4"
+
+
+def selected(pack: dict, include=()) -> list:
+    """The pack's profiles, minus optional ones not asked for."""
+    return [p for p in pack["profiles"] if not p.get("optional") or p["optional"] in include]
+
+
 def build(root: Path, pack: dict, smap, setup: dict | None, first_button: int = 1,
-          power_on: bool = True, say=print) -> list:
-    """Write the pack's profiles under profile/<folder>/, map them to buttons. Returns paths."""
+          power_on: bool = True, say=print, include=()) -> list:
+    """Write the pack's profiles under profile/<folder>/, map them to buttons. Returns paths.
+
+    include: optional parts to add, e.g. {"stretch"}.
+    """
     root = Path(root)
-    profiles = pack["profiles"]
+    profiles = selected(pack, include)
     if first_button < 1 or first_button + len(profiles) - 1 > 12:
         raise PackError(f"{len(profiles)} profiles don't fit on buttons from {first_button}")
     setup = setup or {}
@@ -77,7 +95,10 @@ def build(root: Path, pack: dict, smap, setup: dict | None, first_button: int = 
         prof = Profile.load(src)
         _apply(smap, prof.body, pack.get("shared", {}))
         _apply(smap, prof.body, entry.get("set", {}))
-        _apply(smap, prof.body, fit_setup)
+        model_key = getattr(getattr(smap, "model", None), "key", None)
+        fit = {k: v for k, v in fit_setup.items()
+               if not (k == "hdmi-output.output-resolution" and keeps_output(model_key, src))}
+        _apply(smap, prof.body, fit)
         target = folder / f"{entry['name']}{src.suffix}"
         card.write_profile(prof, target)
         rel = target.relative_to(root / card.PROFILE_DIR).as_posix()

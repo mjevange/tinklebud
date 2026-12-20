@@ -39,7 +39,8 @@ class Retarget(unittest.TestCase):
         p = Profile.load(out / "Pack" / "CRT.rt4")
         get = lambda k: MAP.get(k).decode(p.body)  # noqa: E731
         self.assertEqual(get("main-menu.input-source"), "HD15/RGBS")
-        self.assertEqual(get("hdmi-output.output-resolution"), "1080p120")
+        # a 4K (.rt4) profile on a 6X CE keeps its 4K output so the 6X converts its scaling
+        self.assertEqual(get("hdmi-output.output-resolution"), "4K60")
         self.assertEqual(get("hdmi-output.hdr"), "HDR10 [8-bit]")
         self.assertEqual(get("hdmi-output.sync-lock"), "Frame")
         self.assertEqual(get("processing-effects-setup.scanline.strength"), 45)  # look kept

@@ -70,11 +70,12 @@ RetroTINK card, applies tuned settings, fits them to *your* setup and puts them 
 
 | Pack | What you get |
 |---|---|
-| **Matty Pack** (`matty`) | Kuro Houou's Sony KV-FV310 (consumer Trinitron) and JVC TM-H150CG (pro monitor) CRT looks, each in 4:3 fill, 16:9 stretch and a stronger-mask "definition" version: buttons 1-6. Tuned over seven comparison rounds on an SNES (RGB over HD-15) and an LG OLED. |
+| **Matty Pack** (`matty`) | Our tested and workshopped setup: the looks we liked best after seven rounds of side-by-side comparisons. Kuro Houou's Sony KV-FV310 (consumer Trinitron) and JVC TM-H150CG (pro monitor) CRT looks, in 4:3 fill on buttons 1-2, plus optional 16:9 stretch versions on 3-4. Tuned on an SNES (RGB over HD-15) and an LG OLED. |
 
 ```sh
 tinklebud pack --list
-tinklebud pack CARD matty            # buttons 1-6 and the power-on profile
+tinklebud pack CARD matty            # buttons 1-2 and the power-on profile
+tinklebud pack CARD matty --stretch  # plus the 16:9 stretch versions on 3-4
 ```
 
 New here? [docs/CONCEPTS.md](docs/CONCEPTS.md) explains what's in a profile.

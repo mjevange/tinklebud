@@ -535,10 +535,13 @@ def cmd_retarget(args) -> int:
             files.append((sp_, Path(sp_.name)))
     if not files:
         raise ValueError("no profiles given")
+    from .packs import keeps_output
     for f, rel in files:
         p = _load(str(f))
         changes = []
         for key, value in wanted:
+            if key == "hdmi-output.output-resolution" and keeps_output(model.key, f):
+                continue   # a 6X converts a 4K profile itself; see packs.keeps_output
             s = smap.get(key)
             before = s.decode(p.body)
             if before != value:
@@ -722,10 +725,12 @@ def cmd_pack(args) -> int:
     model = devices.get(args.device or ((data or {}).get("tink") or {}).get("model")
                         or devices.DEFAULT_MODEL)
     pack = packs.load(args.name)
-    print(f"{pack['name']} -> buttons {args.first}-{args.first + len(pack['profiles']) - 1}"
+    include = {"stretch"} if args.stretch else set()
+    count = len(packs.selected(pack, include))
+    print(f"{pack['name']} -> buttons {args.first}-{args.first + count - 1}"
           + (", power-on" if not args.no_power_on and pack.get("power_on") else ""))
     packs.build(root, pack, SettingsMap.bundled(model), data, first_button=args.first,
-                power_on=not args.no_power_on, say=lambda s: print("  " + s))
+                power_on=not args.no_power_on, say=lambda s: print("  " + s), include=include)
     return 0
 
 
@@ -890,6 +895,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--list", action="store_true", help="list the packs")
     sp.add_argument("--first", type=int, default=1, help="first button to use (default 1)")
     sp.add_argument("--no-power-on", action="store_true", help="don't change the power-on profile")
+    sp.add_argument("--stretch", action="store_true", help="also add the pack's 16:9 stretch versions")
     sp.set_defaults(func=cmd_pack)
 
     sp = add("buttons", help="list or change the remote's profile buttons",

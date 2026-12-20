@@ -191,7 +191,7 @@ def fresh_card(ui: UI, target: Path, candidates=None, old: Path | None = None) -
         setup_flow(ui, target, auto=False, model=model)
     if not carry:
         ui.say("The card has RetroTINK's stock profiles, but nothing on your remote's buttons yet.")
-        if ui.yes_no("Load a ready-made pack of favourite profiles onto buttons 1-6?"):
+        if ui.yes_no("Load a ready-made pack of favourite profiles onto your buttons, from button 1?"):
             load_pack(ui, target, first=1)
     return target
 
@@ -204,15 +204,17 @@ def load_pack(ui: UI, root: Path, first: int | None = None) -> None:
         return
     i = ui.menu("Which pack?", [(name, about) for _key, name, about in available])
     pack = packs.load(available[i][0])
+    include = {opt for opt, text in (pack.get("options") or {}).items()
+               if ui.yes_no(f"Add {text}?", default=False)}
+    count = len(packs.selected(pack, include))
     if first is None:
-        first = int(ui.text(f"First button ({len(pack['profiles'])} profiles; replaces what's there)",
-                            default="1"))
+        first = int(ui.text(f"First button ({count} profiles; replaces what's there)", default="1"))
     power = bool(pack.get("power_on")) and ui.yes_no(
         f"Also make '{pack['power_on']}' the profile the RetroTINK starts with?")
     data = su.load(root) or {}
     model = devices.get((data.get("tink") or {}).get("model") or devices.DEFAULT_MODEL)
     packs.build(root, pack, SettingsMap.bundled(model), data, first_button=first, power_on=power,
-                say=ui.ok)
+                say=ui.ok, include=include)
     ui.ok(f"{pack['name']} loaded: try the buttons at your TV")
 
 

@@ -24,6 +24,7 @@ class Packs(unittest.TestCase):
         for name in ("Sony KV-FV310 - 4K HDR BFI.rt4", "JVC TM-H150CG - 4K HDR BFI.rt4"):
             p = make_profile()
             MAP.get("main-menu.input-source").encode(p.body, "SCART/RGBS")
+            MAP.get("hdmi-output.output-resolution").encode(p.body, "4K60")
             MAP.get("scaling-crop-setup.top-trim").encode(p.body, 1, 2)   # stores CP 240p settings
             MAP.get("processing-effects-setup.scanline.strength").encode(p.body, 15)
             (kuro / name).write_bytes(p.to_bytes())
@@ -40,34 +41,39 @@ class Packs(unittest.TestCase):
         keys = set(pack["shared"]) | {k for e in pack["profiles"] for k in e.get("set", {})}
         for k in keys:
             MAP.get(k)   # every setting name exists
-        self.assertEqual(len(pack["profiles"]), 6)
+        self.assertEqual(len(packs.selected(pack)), 2)
+        self.assertEqual(len(packs.selected(pack, {"stretch"})), 4)
 
     def test_build_fits_setup_and_maps_buttons(self):
-        written = packs.build(self.root, packs.load("matty"), MAP, self.setup, say=lambda *_: None)
-        self.assertEqual(len(written), 6)
+        written = packs.build(self.root, packs.load("matty"), MAP, self.setup, say=lambda *_: None,
+                              include={"stretch"})
+        self.assertEqual(len(written), 4)
         kv = Profile.load(written[0])
 
         def get(key, el=0):
             return MAP.get(key).decode(kv.body, el)
 
         self.assertEqual(get("main-menu.input-source"), "HD15/RGBS")          # fitted to setup
-        self.assertEqual(get("hdmi-output.output-resolution"), "1080p120")
+        # a 4K profile keeps asking for 4K so the 6X converts it (its scaling is 4K-sized)
+        self.assertEqual(get("hdmi-output.output-resolution"), "4K60")
         self.assertEqual(get("scaling-crop-setup.top-trim", 2), -16)          # the recipe
         self.assertEqual(get("color-correction-setup.saturation"), 0.3)
         self.assertEqual(get("hdmi-output.sync-lock"), "Gen")
         self.assertEqual(get("bfi"), "Off")
         self.assertEqual(get("processing-effects-setup.scanline.strength"), 15)
-        tm = Profile.load(written[2])
+        tm = Profile.load(written[1])
         self.assertEqual(MAP.get("processing-effects-setup.scanline.strength").decode(tm.body), 30)
         pm = ProfMap.load(self.root / "profile" / "prof.map")
-        self.assertEqual(pm.get(0), "_Packs/Matty Pack/KV Fill.rt4")
-        self.assertEqual(pm.get(12), "_Packs/Matty Pack/KV Fill.rt4")       # power-on
+        self.assertEqual(pm.get(0), "_Packs/Matty Pack/Sony KV-FV310 Fill.rt4")
+        self.assertEqual(pm.get(2), "_Packs/Matty Pack/Sony KV-FV310 Stretch.rt4")
+        self.assertEqual(pm.get(12), "_Packs/Matty Pack/Sony KV-FV310 Fill.rt4")       # power-on
 
     def test_cli_pack_from_button_7(self):
         code, _ = run("pack", self.root, "matty", "--first", "7", "--no-power-on")
         self.assertEqual(code, 0)
         pm = ProfMap.load(self.root / "profile" / "prof.map")
-        self.assertEqual(pm.get(6), "_Packs/Matty Pack/KV Fill.rt4")
+        self.assertEqual(pm.get(6), "_Packs/Matty Pack/Sony KV-FV310 Fill.rt4")
+        self.assertEqual(pm.get(8), "")   # no stretch versions unless asked
         self.assertEqual(pm.get(12), "")
 
     def test_missing_stock_profile(self):
