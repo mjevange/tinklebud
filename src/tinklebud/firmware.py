@@ -82,7 +82,7 @@ def sd_images(model_key: str, listing: list | None = None) -> list:
     import json
     if listing is None:
         listing = json.loads(fetch(SD_IMAGES_API).decode("utf-8"))
-    prefix = "rt6x" if model_key == "6x-ce" else "rt4k"
+    prefix = "rt6x" if model_key == "6x-ce" else "rt4k"   # the 4K Pro and CE share one image
     found = []
     for item in listing:
         m = _IMAGE.match(item.get("name", ""))
@@ -130,7 +130,8 @@ def firmware_files_in(source: Path | bytes) -> dict:
     return out
 
 
-BITSTREAM_PREFIXES = {"6x-ce": ("rt6x_",), "4k": ("rt4k_", "rt4kce_")}
+BITSTREAM_PREFIXES = {"6x-ce": ("rt6x_",), "4k-pro": ("rt4k_",), "4k-ce": ("rt4kce_",),
+                      "4k": ("rt4k_", "rt4kce_")}
 
 
 def only_for_model(files: dict, model_key: str | None) -> dict:

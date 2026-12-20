@@ -55,6 +55,8 @@ class Firmware(unittest.TestCase):
         self.assertEqual(sorted(fw.only_for_model(files, "6x-ce")), ["rt4kup.bin", "rt6x_199290.rbf"])
         self.assertEqual(sorted(fw.only_for_model(files, "4k")),
                          ["rt4k_199290.rbf", "rt4kce_199290.rbf", "rt4kup.bin"])
+        self.assertEqual(sorted(fw.only_for_model(files, "4k-pro")), ["rt4k_199290.rbf", "rt4kup.bin"])
+        self.assertEqual(sorted(fw.only_for_model(files, "4k-ce")), ["rt4kce_199290.rbf", "rt4kup.bin"])
         self.assertEqual(fw.only_for_model(files, None), files)
         with self.assertRaises(fw.FirmwareError):
             fw.only_for_model({"rt4kup.bin": b"u", "rt4k_1.rbf": b"4"}, "6x-ce")

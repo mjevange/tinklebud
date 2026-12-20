@@ -29,11 +29,19 @@ MODELS = {
     "6x-ce": Model("6x-ce", "RetroTINK 6X CE", bfi_offset=680,
                    no_outputs=("4K60", "4K50", "1440p100", "1440p120"),
                    no_inputs=("HDMI", "HD15/YC-Enh"), verified=True),
-    "4k": Model("4k", "RetroTINK-4K", bfi_offset=616),
+    "4k-pro": Model("4k-pro", "RetroTINK-4K Pro", bfi_offset=616),
+    "4k-ce": Model("4k-ce", "RetroTINK-4K CE", bfi_offset=616),
+    # A 4K card on its own can't say which 4K it came from (it carries both bitstreams).
+    "4k": Model("4k", "RetroTINK-4K (Pro or CE)", bfi_offset=616),
 }
 
+# What the wizard offers, in order.
+CHOICES = ["6x-ce", "4k-pro", "4k-ce"]
+
 ALIASES = {"6x": "6x-ce", "6xce": "6x-ce", "6x-ce": "6x-ce", "rt6x": "6x-ce",
-           "4k": "4k", "rt4k": "4k", "4k-pro": "4k", "4k-ce": "4k"}
+           "4k": "4k", "rt4k": "4k",
+           "4k-pro": "4k-pro", "4kpro": "4k-pro", "pro": "4k-pro",
+           "4k-ce": "4k-ce", "4kce": "4k-ce", "rt4kce": "4k-ce", "ce": "4k-ce"}
 
 _FW_PATTERNS = [
     (re.compile(r"^rt6x_(\d+)\.rbf$", re.I), "6x-ce"),

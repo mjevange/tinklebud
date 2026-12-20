@@ -690,7 +690,8 @@ def cmd_init(args) -> int:
     elif res.update_method == "reset":
         from . import firmware as fw
         model = devices.get(args.model)
-        prefix = "rt6x_" if model.key == "6x-ce" else "rt4k"
+        from .firmware import BITSTREAM_PREFIXES
+        prefix = BITSTREAM_PREFIXES.get(model.key, ("rt",))
         versions = [n for n in fw.card_firmware(target)["rbf"] if n.lower().startswith(prefix)]
         print(f"\nFirmware on the card for the {model.name}: {', '.join(versions)}.")
         print("If your RetroTINK already runs one of these, it boots as normal and you can update "
@@ -784,7 +785,7 @@ def build_parser() -> argparse.ArgumentParser:
                     help="propose a setup from the card: firmware, and the inputs/outputs your "
                          "own saved profiles use")
     sp.add_argument("--save", action="store_true", help="save what --detect proposed")
-    sp.add_argument("--tink", help="auto (from firmware on the card), 6x-ce or 4k")
+    sp.add_argument("--tink", help="auto (from firmware on the card), 6x-ce, 4k-pro or 4k-ce")
     sp.add_argument("--display-name", help="a name for your TV, e.g. 'LG C8'")
     sp.add_argument("--output", help="the output resolution to use, e.g. 1080p120")
     sp.add_argument("--accepts", help="all outputs your TV accepts, comma-separated")
@@ -848,7 +849,7 @@ def build_parser() -> argparse.ArgumentParser:
                          "(FAT32; TINKleBUD never formats). Downloads RetroTINK's stock SD image "
                          "and firmware unless you give them.")
     sp.add_argument("target", help="the empty card's folder")
-    sp.add_argument("--model", default="6x-ce", help="6x-ce (default) or 4k")
+    sp.add_argument("--model", default="6x-ce", help="6x-ce (default), 4k-pro or 4k-ce")
     sp.add_argument("--image", help="a stock SD image zip you already have")
     sp.add_argument("--firmware", default="latest",
                     help="latest (default; download newest), image (keep the image's), or a "

@@ -166,7 +166,7 @@ def format_flow(ui: UI, disks: list) -> Path:
 def fresh_card(ui: UI, target: Path, candidates=None, old: Path | None = None) -> Path:
     from . import fresh
     ui.heading("Build a fresh card")
-    model = devices.get(["6x-ce", "4k"][ui.menu("Which RetroTINK?", ["RetroTINK 6X CE", "RetroTINK-4K"])])
+    model = choose_model(ui)
     if old is None:
         cards = [p for p, k in card.find_cards(candidates) if k == "retrotink"]
         old = cards[0] if cards else None
@@ -211,6 +211,11 @@ def ask_running_version(ui: UI) -> str | None:
     if i <= len(shown):
         return shown[i - 1].version
     return ui.text("Version (e.g. 1.98.2)").lstrip("vV")
+
+
+def choose_model(ui: UI):
+    keys = devices.CHOICES
+    return devices.get(keys[ui.menu("Which RetroTINK?", [devices.MODELS[k].name for k in keys])])
 
 
 # --- describing the setup ---------------------------------------------------------------------
@@ -282,8 +287,10 @@ def setup_flow(ui: UI, root: Path, auto: bool, model=None) -> dict:
         model = devices.get(found["model"])
         if not ui.yes_no(f"Detected {model.name}, firmware {found['firmware']}. Correct?"):
             model = None
+    if model is not None and model.key == "4k":   # a 4K card can't tell Pro from CE
+        model = devices.get(["4k-pro", "4k-ce"][ui.menu("Which RetroTINK-4K?", ["4K Pro", "4K CE"])])
     if model is None:
-        model = devices.get(["6x-ce", "4k"][ui.menu("Which RetroTINK?", ["RetroTINK 6X CE", "RetroTINK-4K"])])
+        model = choose_model(ui)
     data["tink"] = {"model": model.key}
     if found and found["model"] == model.key:
         data["tink"].update(firmware=found["firmware"], detected_from=found["firmware_file"])

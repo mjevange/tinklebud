@@ -38,13 +38,15 @@ class Detection(unittest.TestCase):
     def test_aliases(self):
         self.assertEqual(devices.get("6X").key, "6x-ce")
         self.assertEqual(devices.get("rt4k").key, "4k")
+        self.assertEqual(devices.get("4K Pro").key, "4k-pro")
+        self.assertEqual(devices.get("rt4kce").key, "4k-ce")
         with self.assertRaises(ValueError):
             devices.get("5x")
 
 
 class DeviceSettings(unittest.TestCase):
     def test_bfi_byte_differs_by_model(self):
-        for key, offset in (("6x-ce", 680), ("4k", 616)):
+        for key, offset in (("6x-ce", 680), ("4k-pro", 616), ("4k-ce", 616)):
             m = SettingsMap.bundled(devices.get(key))
             p = make_profile()
             m.get("bfi").encode(p.body, "On")
