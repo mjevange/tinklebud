@@ -5,7 +5,7 @@
   "shared": {
     "scaling-crop-setup.aspect-correction": "4:3 (PAR)",
     "scaling-crop-setup.scaling-mode": "Auto Fill",
-    "scaling-crop-setup.top-trim": -16,
+    "scaling-crop-setup.top-trim": -8,
     "scaling-crop-setup.bottom-trim": -8,
     "color-correction-setup.saturation": 0.3,
     "color-correction-setup.smpte-2084-pq": "2500.0 nits",

@@ -56,7 +56,8 @@ class Packs(unittest.TestCase):
         self.assertEqual(get("main-menu.input-source"), "HD15/RGBS")          # fitted to setup
         # a 4K profile keeps asking for 4K so the 6X converts it (its scaling is 4K-sized)
         self.assertEqual(get("hdmi-output.output-resolution"), "4K60")
-        self.assertEqual(get("scaling-crop-setup.top-trim", 2), -16)          # the recipe
+        self.assertEqual(get("scaling-crop-setup.top-trim", 2), -8)           # the recipe
+        self.assertEqual(get("scaling-crop-setup.bottom-trim", 2), -8)
         self.assertEqual(get("color-correction-setup.saturation"), 0.3)
         self.assertEqual(get("hdmi-output.sync-lock"), "Gen")
         self.assertEqual(get("bfi"), "Off")
