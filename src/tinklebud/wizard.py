@@ -178,8 +178,8 @@ def fresh_card(ui: UI, target: Path, candidates=None, old: Path | None = None) -
     firmware = "latest" if pick == 0 else (str(old) if old and pick == 1 else "image")
     running = ask_running_version(ui) if firmware == "latest" else None
     carry = old if old and ui.yes_no(f"Copy your own profiles, buttons and setup from {old}?") else None
-    res = fresh.build(target, model_key=model.key, firmware=firmware, carry_from=carry, say=ui.note,
-                      running=running)
+    res = fresh.build(target, model_key=model.key, firmware=firmware, carry_from=carry, say=ui.step,
+                      running=running, progress=ui.download)
     ui.ok(f"fresh card ready: {res.image}, firmware {res.firmware}")
     if res.update_method == "menu":
         install_guide(ui, current=running, new=res.firmware.split()[0], bootable=True)
@@ -200,10 +200,18 @@ def ask_running_version(ui: UI) -> str | None:
     except fw.FirmwareError as e:
         ui.warn(f"couldn't read RetroTINK's release list: {e}")
         return None
-    ui.note("Your RetroTINK shows its version at the bottom of its menu, e.g. 'v1.99.29'.")
+    ui.say("Know which firmware your RetroTINK runs? Then the new card boots as normal and you")
+    ui.say("update from the menu, no Reset button needed. Not sure? No problem: pick 'I don't know'.")
+    ui.note("(It's at the bottom of the RetroTINK's menu, e.g. 'v1.99.29'.)")
     shown = rels[:5]
-    opts = [("I don't know", "the card gets the newest; you install it with the Reset button")]
-    opts += [(r.version + (" (newest)" if i == 0 else ""), r.date) for i, r in enumerate(shown)]
+    opts = [("I don't know", "no problem: the card gets the newest, and you install it with the "
+                             "Reset button (step-by-step guide shown)")]
+    for n, r in enumerate(shown):
+        if n == 0:
+            opts.append((f"{r.version} (newest)", f"{r.date} · nothing to install: the new card just boots"))
+        else:
+            opts.append((r.version, f"{r.date} · the card gets this one too, so it boots; then update "
+                                    f"from the menu"))
     opts.append(("Another version: type it", ""))
     i = ui.menu("Which firmware does your RetroTINK run now?", opts)
     if i == 0:
