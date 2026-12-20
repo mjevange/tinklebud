@@ -24,7 +24,7 @@ from tinklebud import devices, setup, wizard  # noqa: E402
 from tinklebud.settings_map import SettingsMap  # noqa: E402
 from tinklebud.ui import UI  # noqa: E402
 
-ANSWERS = ["1", "", "n", "", "1", "", "LG C8", "", "", "", ""]
+ANSWERS = ["1", "", "n", "", "1", "", "LG C8", "", "", "", "", "n"]
 SHOW = 58  # lines shown (from the top)
 
 

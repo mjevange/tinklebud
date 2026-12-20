@@ -72,12 +72,26 @@ def pick_card(ui: UI, candidates=None, want: str | None = None):
     found = card.find_cards(candidates)
     if want:
         found = [(p, k) for p, k in found if k == want]
+    loose = card.unmounted_cards() if candidates is None else []
     ui.heading("Choose the SD card")
     labels = [(str(p), "RetroTINK card" if k == "retrotink" else "empty card") for p, k in found]
+    labels += [(f"{c['device']} {c['label']} ({c['size']})".replace("  ", " "),
+                "inserted but not mounted: I'll mount it") for c in loose]
     labels.append(("Type a folder path", "e.g. where your card is mounted"))
+    if not found and not loose:
+        ui.note("No card found. Is it inserted? You can also type where it's mounted.")
     i = ui.menu("Which card?", labels)
     if i < len(found):
         return found[i]
+    if i < len(found) + len(loose):
+        where = card.mount(loose[i - len(found)]["device"])
+        ui.ok(f"mounted at {where}")
+        kind = card.classify(where)
+        if kind == "retrotink":
+            return card.find_root(where), kind
+        if kind == "empty":
+            return where, kind
+        ui.warn("that card is neither a RetroTINK card nor empty")
     while True:
         p = ui.path("Card folder")
         kind = card.classify(p)
@@ -225,7 +239,10 @@ def jobs(ui: UI, root: Path) -> None:
         elif i == 5:
             cli.main(["setup", str(root)])
         else:
-            ui.note("Eject the card properly before taking it out.")
+            if ui.yes_no("Safely eject the card now, so you can take it out?") and card.unmount(root):
+                ui.ok("card ejected: you can take it out")
+            else:
+                ui.note("Eject the card properly before taking it out.")
             return
 
 

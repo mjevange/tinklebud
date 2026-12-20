@@ -71,6 +71,64 @@ def find_cards(candidates=None) -> list:
     return found
 
 
+# --- unmounted cards (Linux) -------------------------------------------------------------------
+
+def _run(cmd: list) -> str | None:
+    import shutil as _sh
+    import subprocess
+    if not _sh.which(cmd[0]):
+        return None
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=30, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def unmounted_cards(lsblk_json: str | None = None) -> list:
+    """Removable FAT/exFAT partitions that are inserted but not mounted (Linux, via lsblk).
+
+    [{'device': '/dev/sda1', 'size': '958.9M', 'label': 'SDCARD'}]
+    """
+    import json
+    raw = lsblk_json if lsblk_json is not None else _run(
+        ["lsblk", "-J", "-o", "NAME,PATH,SIZE,FSTYPE,LABEL,RM,HOTPLUG,MOUNTPOINTS"])
+    if not raw:
+        return []
+    out = []
+
+    def walk(dev, removable):
+        removable = removable or bool(dev.get("rm")) or bool(dev.get("hotplug"))
+        for child in dev.get("children") or []:
+            walk(child, removable)
+        mounts = [m for m in (dev.get("mountpoints") or []) if m]
+        if removable and not mounts and (dev.get("fstype") or "").lower() in ("vfat", "exfat"):
+            out.append({"device": dev.get("path") or f"/dev/{dev['name']}",
+                        "size": dev.get("size") or "", "label": dev.get("label") or ""})
+
+    for dev in json.loads(raw).get("blockdevices", []):
+        walk(dev, False)
+    return out
+
+
+def mount(device: str) -> Path:
+    """Mount a card with udisksctl (no root needed); returns where it was mounted."""
+    import re
+    out = _run(["udisksctl", "mount", "-b", device])
+    m = re.search(r" at (.+?)\.?\s*$", out or "")
+    if not m:
+        raise CardError(f"couldn't mount {device} (is udisks2 installed?)")
+    return Path(m.group(1))
+
+
+def unmount(path: Path) -> bool:
+    """Safely unmount the card mounted at path (udisksctl). True if it worked."""
+    src = (_run(["findmnt", "-n", "-o", "SOURCE", "--target", str(path)]) or "").strip()
+    if not src.startswith("/dev/"):
+        return False
+    _run(["sync"])
+    return _run(["udisksctl", "unmount", "-b", src]) is not None
+
+
 def find_root(path: str | Path) -> Path:
     """The card root: the given folder or the nearest parent with a profile/ folder."""
     p = Path(path).expanduser().resolve()

@@ -55,6 +55,7 @@ class Wizard(unittest.TestCase):
             "",         # HDR yes
             "",         # test other outputs: no
             "",         # jobs: done
+            "n",        # don't eject
         ], [self.root])
         data = json.loads((self.root / "tinklebud.json").read_text())
         self.assertEqual(data["tink"]["model"], "6x-ce")
@@ -99,6 +100,7 @@ class Wizard(unittest.TestCase):
                 "n",   # don't copy profiles from the old card
                 "n",   # don't set up now
                 "",    # jobs: done
+                "n",   # don't eject
             ], [blank, self.root])
         self.assertEqual(build.call_args.kwargs["firmware"], "latest")
         self.assertIn("Reset button", text)

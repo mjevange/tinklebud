@@ -32,6 +32,32 @@ class CardTests(unittest.TestCase):
         found = card.find_cards([self.root, empty, other])
         self.assertEqual([(p.name, k) for p, k in found], [("SDCARD", "retrotink"), ("BLANK", "empty")])
 
+    def test_unmounted_cards_from_lsblk(self):
+        import json
+        sample = json.dumps({"blockdevices": [
+            {"name": "sda", "path": "/dev/sda", "size": "959M", "fstype": None, "label": None,
+             "rm": True, "hotplug": True, "mountpoints": [None], "children": [
+                 {"name": "sda1", "path": "/dev/sda1", "size": "958.9M", "fstype": "vfat",
+                  "label": "TINK", "rm": True, "hotplug": True, "mountpoints": [None]}]},
+            {"name": "nvme0n1", "path": "/dev/nvme0n1", "size": "238G", "rm": False, "hotplug": False,
+             "fstype": None, "mountpoints": [None], "children": [
+                 {"name": "nvme0n1p1", "path": "/dev/nvme0n1p1", "size": "100M", "fstype": "vfat",
+                  "rm": False, "hotplug": False, "mountpoints": [None]}]},
+            {"name": "sdb", "path": "/dev/sdb", "size": "32G", "rm": True, "hotplug": True,
+             "fstype": None, "mountpoints": [None], "children": [
+                 {"name": "sdb1", "path": "/dev/sdb1", "size": "32G", "fstype": "vfat",
+                  "rm": True, "hotplug": True, "mountpoints": ["/run/media/me/X"]}]}]})
+        self.assertEqual(card.unmounted_cards(sample),
+                         [{"device": "/dev/sda1", "size": "958.9M", "label": "TINK"}])
+
+    def test_mount_parses_udisksctl(self):
+        from unittest import mock
+        with mock.patch.object(card, "_run", return_value="Mounted /dev/sda1 at /run/media/me/C678-943E\n"):
+            self.assertEqual(card.mount("/dev/sda1"), Path("/run/media/me/C678-943E"))
+        with mock.patch.object(card, "_run", return_value=None):
+            with self.assertRaises(card.CardError):
+                card.mount("/dev/sda1")
+
     def test_find_root_from_inside(self):
         self.assertEqual(card.find_root(self.root / "profile" / "Sub"), self.root.resolve())
 
