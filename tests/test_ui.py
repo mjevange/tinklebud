@@ -64,6 +64,14 @@ class UITests(unittest.TestCase):
         self.assertIn("firmware 1.99.30  2.5 / 2.5 MB", out.getvalue())
         self.assertEqual(out.getvalue().count("firmware 1.99.30"), 1)  # not a TTY: one line
 
+    def test_menu_rows_never_wider_than_terminal(self):
+        from tinklebud.ui import menu_rows
+        long = "A dozen-or-so different CRT looks, one per button, all in 4:3 fill so only the look " * 2
+        rows = menu_rows([("Taster: try them all", long), ("Short", "")], 0, 40)
+        self.assertTrue(all(len(text) <= 40 for _, text in rows))
+        self.assertGreater(len(rows), 5)              # the long description wrapped
+        self.assertEqual(rows[0], ("current", " › 1. Taster: try them all"))
+
     def test_running_out_of_answers_quits(self):
         u, _ = ui()
         with self.assertRaises(Quit):

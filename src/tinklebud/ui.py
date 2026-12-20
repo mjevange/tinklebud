@@ -136,21 +136,21 @@ class UI:
         self.say()
         self.say(self._c("1", title))
 
+        drawn = [0]  # rows drawn last time, so a redraw moves back exactly that far
+
         def draw(first: bool) -> None:
-            lines = []
-            for i, (label, desc) in enumerate(items):
-                if i == cur:
-                    lines.append(self._c("1;32", f" › {i + 1}. {label}"))
-                else:
-                    lines.append(f"   {i + 1}. {label}")
-                if desc:
-                    lines.append(self._c("2", f"       {desc}"))
-            lines.append(self._c("2", "   ↑/↓ to move, Enter to choose, a number to jump, q to quit"))
-            if not first:
-                self.out.write(f"\033[{len(lines)}A")
-            for line in lines:
-                self.out.write("\r\033[K" + line + "\n")
+            rows = menu_rows(items, cur, _term_width())
+            styled = []
+            for kind, text in rows:
+                style = {"current": "1;32", "desc": "2", "hint": "2"}.get(kind)
+                styled.append(self._c(style, text) if style else text)
+            if not first and drawn[0]:
+                self.out.write(f"\033[{drawn[0]}A")
+            self.out.write("\r\033[J")            # clear from here down, then redraw
+            for line in styled:
+                self.out.write(line + "\n")
             self.out.flush()
+            drawn[0] = len(styled)
 
         draw(True)
         with _raw_terminal() as read_key:
@@ -200,6 +200,28 @@ class UI:
             if not must_exist or p.exists():
                 return p
             self.warn(f"{p} doesn't exist")
+
+
+def _term_width() -> int:
+    import shutil as _sh
+    return max(20, _sh.get_terminal_size((80, 24)).columns)
+
+
+def menu_rows(items: list, cur: int, width: int) -> list:
+    """[(kind, text)] screen rows for an arrow menu, wrapped so no row is wider than the
+    terminal: the redraw relies on one list entry being exactly one screen row."""
+    import textwrap
+    rows = []
+    for i, (label, desc) in enumerate(items):
+        head = f" › {i + 1}. " if i == cur else f"   {i + 1}. "
+        wrapped = textwrap.wrap(label, width - len(head) - 1) or [""]
+        rows.append(("current" if i == cur else "label", head + wrapped[0]))
+        rows += [("current" if i == cur else "label", " " * len(head) + w) for w in wrapped[1:]]
+        if desc:
+            rows += [("desc", "       " + w) for w in textwrap.wrap(desc, width - 8)]
+    hint = "↑/↓ to move, Enter to choose, a number to jump, q to quit"
+    rows += [("hint", "   " + w) for w in textwrap.wrap(hint, width - 4)]
+    return rows
 
 
 def menu_key(key: str, cur: int, n: int) -> tuple:
