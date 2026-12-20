@@ -52,6 +52,29 @@ class UI:
     def note(self, text: str) -> None:
         self.say(self._c("2", f"  {text}"))
 
+    def step(self, text: str) -> None:
+        """A bright line for something slow that's happening now."""
+        self.say(self._c("1;36", f"  ⬇ {text}"))
+
+    def download(self, label: str):
+        """A progress callback for firmware.fetch: '⬇ label  2.3 / 4.9 MB' updating in place."""
+        live = self.color  # only redraw in place at a real terminal
+        last = [-1.0]
+
+        def show(done: int, total: int, finished: bool) -> None:
+            mb = done / 1e6
+            if not finished and live and mb - last[0] < 0.2:
+                return
+            last[0] = mb
+            amount = f"{mb:.1f} / {total / 1e6:.1f} MB" if total else f"{mb:.1f} MB"
+            line = self._c("1;36", f"  ⬇ {label}  {amount}") + (self._c("32", "  ✓") if finished else "")
+            if live:
+                self.out.write("\r\033[K" + line + ("\n" if finished else ""))
+                self.out.flush()
+            elif finished:
+                self.say(line)
+        return show
+
     def banner(self, subtitle: str = "") -> None:
         self.say(self._c("1;35", BANNER.rstrip("\n")))
         if subtitle:

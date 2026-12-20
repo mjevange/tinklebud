@@ -64,11 +64,24 @@ def parse_releases(markdown: str) -> list:
     return out
 
 
-def fetch(url: str) -> bytes:
+def fetch(url: str, progress=None) -> bytes:
+    """Download a URL. ``progress(done, total, finished)`` is called as bytes arrive."""
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
-            return r.read()
+            total = int(r.headers.get("Content-Length") or 0)
+            chunks, done = [], 0
+            while True:
+                chunk = r.read(64 * 1024)
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                done += len(chunk)
+                if progress:
+                    progress(done, total, False)
+            if progress:
+                progress(done, total, True)
+            return b"".join(chunks)
     except OSError as e:
         raise FirmwareError(f"couldn't download {url}: {e}") from None
 

@@ -57,7 +57,7 @@ class Fresh(unittest.TestCase):
         old = make_zip({"rt4kup.bin": b"up29", "rt6x_199290.rbf": b"o"})
         rels = [fw.Release("1.99.30", "", "new", None), fw.Release("1.99.29", "", "old", None)]
         with mock.patch.object(fw, "releases", return_value=rels), \
-                mock.patch.object(fw, "fetch", side_effect=lambda url: {"new": new, "old": old}[url]):
+                mock.patch.object(fw, "fetch", side_effect=lambda url, *a: {"new": new, "old": old}[url]):
             res = fresh.build(self.target, image=self.dir / "image.zip", running="1.99.29",
                               say=lambda *_: None)
         names = sorted(p.name for p in self.target.iterdir() if p.is_file())

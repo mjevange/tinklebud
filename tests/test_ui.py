@@ -56,6 +56,14 @@ class UITests(unittest.TestCase):
         self.assertEqual(menu_key("q", 1, 3)[0], "quit")
         self.assertEqual(menu_key("x", 1, 3), ("move", 1))
 
+    def test_download_progress_prints_final_line(self):
+        u, out = ui()
+        show = u.download("firmware 1.99.30")
+        show(1_000_000, 2_500_000, False)
+        show(2_500_000, 2_500_000, True)
+        self.assertIn("firmware 1.99.30  2.5 / 2.5 MB", out.getvalue())
+        self.assertEqual(out.getvalue().count("firmware 1.99.30"), 1)  # not a TTY: one line
+
     def test_running_out_of_answers_quits(self):
         u, _ = ui()
         with self.assertRaises(Quit):

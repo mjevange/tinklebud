@@ -24,11 +24,12 @@ class Result:
 
 def build(target: Path, model_key: str = "6x-ce", image: Path | None = None,
           firmware: str = "latest", carry_from: Path | None = None, say=print,
-          running: str | None = None) -> Result:
+          running: str | None = None, progress=None) -> Result:
     """Lay a stock image on an empty card, add firmware, carry over the user's own files.
 
     firmware: "latest" (download newest release), "image" (keep the image's own), or a path
     to a zip/folder/card to copy firmware from (e.g. the old card, to match what the Tink runs).
+    progress: optional factory, label -> callback for firmware.fetch (download progress).
     running: with "latest", the firmware version the RetroTINK runs now, if the user knows it.
     Then that version's bitstream goes on the card too, so it boots and can update from the
     menu (or, if it's already the newest, there's nothing to install). Unknown: Reset button.
@@ -44,8 +45,9 @@ def build(target: Path, model_key: str = "6x-ce", image: Path | None = None,
         if not images:
             raise fw.FirmwareError(f"RetroTINK publishes no SD image for the {model.name}")
         _digits, name, url = images[0]
-        say(f"Downloading RetroTINK's stock SD image {name}…")
-        data = fw.fetch(url)
+        if not progress:
+            say(f"Downloading RetroTINK's stock SD image {name}…")
+        data = fw.fetch(url, progress(f"RetroTINK's stock SD image {name}") if progress else None)
         res.image = name
     else:
         data = Path(image).read_bytes()
@@ -59,8 +61,9 @@ def build(target: Path, model_key: str = "6x-ce", image: Path | None = None,
         if firmware == "latest":
             rels = fw.releases("experimental")
             rel = rels[0]
-            say(f"Downloading firmware {rel.version}…")
-            files = fw.only_for_model(fw.firmware_files_in(_download(rel)), model.key)
+            if not progress:
+                say(f"Downloading firmware {rel.version}…")
+            files = fw.only_for_model(fw.firmware_files_in(_download(rel, progress)), model.key)
             res.firmware = rel.version
             res.update_method = "reset"
             if running and running == rel.version:
@@ -70,8 +73,9 @@ def build(target: Path, model_key: str = "6x-ce", image: Path | None = None,
                 if old is None:
                     say(f"Version {running} isn't on RetroTINK's release page; using the Reset button instead.")
                 else:
-                    say(f"Downloading your current firmware {old.version} so the card boots…")
-                    extra = fw.only_for_model(fw.firmware_files_in(_download(old)), model.key)
+                    if not progress:
+                        say(f"Downloading your current firmware {old.version} so the card boots…")
+                    extra = fw.only_for_model(fw.firmware_files_in(_download(old, progress)), model.key)
                     files.update({n: d for n, d in extra.items() if n.lower().endswith(".rbf")})
                     res.firmware = f"{rel.version} (and {old.version}, which your RetroTINK runs)"
                     res.update_method = "menu"
@@ -88,8 +92,8 @@ def build(target: Path, model_key: str = "6x-ce", image: Path | None = None,
     return res
 
 
-def _download(rel) -> bytes:
-    blob = fw.fetch(rel.url)
+def _download(rel, progress=None) -> bytes:
+    blob = fw.fetch(rel.url, progress(f"firmware {rel.version}") if progress else None)
     fw.verify(blob, rel.sha256)
     return blob
 
