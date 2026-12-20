@@ -50,19 +50,28 @@ def run(ui: UI, candidates=None) -> None:
         if data and data.get("pending_output_test"):
             from . import outputtest
             outputtest.resume(ui, root, data)
-        choice = ui.menu("What are we doing?", [
-            ("Set up / update this card (auto-detect)", "reads the card first, you confirm"),
-            ("Set up / update this card (manual)", "answer every question yourself"),
-            ("Build a fresh card on another, empty card", "stock image + firmware, optional copy of your profiles"),
-            ("Skip setup: go to the jobs menu", ""),
-        ])
-        if choice == 2:
+        has_setup = bool(data and data.get("sources"))
+        options = {
+            "manage": ("Manage profiles and buttons",
+                       "check your buttons, fit a profile pack, set buttons, comparison rounds"),
+            "describe": ("Describe my RetroTINK, consoles and TV",
+                         "doesn't change your profiles; lets TINKleBUD check and fit them for you"),
+            "firmware": ("Update the firmware on this card",
+                         "downloads RetroTINK's newest release and explains how to install it"),
+            "fresh": ("Build a fresh card on another, empty card",
+                      "stock image + firmware, optional copy of your profiles"),
+        }
+        order = (["manage", "describe"] if has_setup else ["describe", "manage"]) + ["firmware", "fresh"]
+        if not has_setup:
+            ui.note("TINKleBUD doesn't know your consoles and TV yet: describing them comes first.")
+        pick = order[ui.menu("What would you like to do?", [options[k] for k in order])]
+        if pick == "fresh":
             target, _ = pick_card(ui, candidates, want="empty")
             root = fresh_card(ui, target, candidates, old=root)
-        elif choice in (0, 1):
-            if ui.yes_no("Back up the whole card first? (recommended)"):
-                ui.ok(f"backed up to {card.backup(root)}")
-            setup_flow(ui, root, auto=(choice == 0))
+        elif pick == "describe":
+            describe(ui, root)
+        elif pick == "firmware":
+            update_firmware(ui, root)
     jobs(ui, root)
 
 
@@ -130,6 +139,35 @@ def fresh_card(ui: UI, target: Path, candidates=None, old: Path | None = None) -
     if not carry and ui.yes_no("Set up this card for your console and TV now?"):
         setup_flow(ui, target, auto=False, model=model)
     return target
+
+
+# --- describing the setup ---------------------------------------------------------------------
+
+def describe(ui: UI, root: Path) -> dict:
+    """Ask about the RetroTINK, consoles and TV (reading the card first, if wanted)."""
+    if ui.yes_no("Back up the whole card first? (recommended)"):
+        ui.ok(f"backed up to {card.backup(root)}")
+    auto = ui.yes_no("Read the card first and suggest answers? (recommended)")
+    return setup_flow(ui, root, auto=auto)
+
+
+def update_firmware(ui: UI, root: Path) -> None:
+    from . import firmware as fw
+    model, version, _ = devices.detect(root)
+    ui.heading("Firmware")
+    ui.say(f"This card has {model.name if model else 'RetroTINK'} firmware {version or 'unknown'}.")
+    try:
+        latest = fw.releases("experimental")[0]
+    except (fw.FirmwareError, IndexError) as e:
+        ui.warn(f"couldn't check RetroTINK's release page: {e}")
+        return
+    if version and latest.version == version:
+        ui.ok(f"that's the newest release ({latest.version}, {latest.date})")
+        return
+    ui.say(f"Newest release: {latest.version} ({latest.date}).")
+    ui.note("RetroTINK marks these releases experimental; they're the only ones that support the 6X CE.")
+    if ui.yes_no(f"Put {latest.version} on this card? (your current firmware stays, so it still boots)"):
+        cli.main(["firmware", str(root), "--latest"])
 
 
 # --- setup ------------------------------------------------------------------------------------
@@ -221,9 +259,10 @@ def jobs(ui: UI, root: Path) -> None:
             ("Set a remote button or the power-on profile", ""),
             ("Make a comparison round on spare buttons", "one setting, a few values, flip at the TV"),
             ("Test TV outputs", "find which output modes your TV accepts"),
-            ("Show my setup", ""),
+            ("Update the firmware on this card", ""),
+            ("Describe my RetroTINK, consoles and TV", "review or change what TINKleBUD knows"),
             ("Done", ""),
-        ], default=7)
+        ], default=8)
         if i == 0:
             cli.main(["check", str(root)])
         elif i == 1:
@@ -237,7 +276,11 @@ def jobs(ui: UI, root: Path) -> None:
             data = su.load(root) or {}
             outputtest.start(ui, root, data, devices.get((data.get("tink") or {}).get("model") or devices.DEFAULT_MODEL))
         elif i == 5:
+            update_firmware(ui, root)
+        elif i == 6:
             cli.main(["setup", str(root)])
+            if ui.yes_no("Change it?", default=False):
+                describe(ui, root)
         else:
             if ui.yes_no("Safely eject the card now, so you can take it out?") and card.unmount(root):
                 ui.ok("card ejected: you can take it out")

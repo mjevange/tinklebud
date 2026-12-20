@@ -45,8 +45,9 @@ class Wizard(unittest.TestCase):
     def test_auto_detect_setup(self):
         text = drive([
             "1",        # which card
-            "",         # what are we doing: auto-detect
+            "",         # no setup yet, so "Describe my RetroTINK…" is the default
             "n",        # backup
+            "",         # read the card first: yes
             "",         # detected 6X CE correct
             "1",        # HD15/RGBS console: SNES
             "",         # add another console: no
@@ -67,7 +68,8 @@ class Wizard(unittest.TestCase):
 
     def test_manual_setup_other_console(self):
         drive([
-            "1", "2", "n",          # card, manual, no backup
+            "1", "", "n",           # card, describe, no backup
+            "n",                    # don't read the card first (manual)
             "1",                    # RetroTINK 6X CE
             "11", "Atari 7800", "1",  # Other console: name, first connection (composite)
             "",                     # no more consoles
@@ -104,6 +106,23 @@ class Wizard(unittest.TestCase):
             ], [blank, self.root])
         self.assertEqual(build.call_args.kwargs["firmware"], "latest")
         self.assertIn("Reset button", text)
+
+
+    def test_card_with_setup_goes_to_jobs_and_firmware(self):
+        setup.save(self.root, {"tink": {"model": "6x-ce"}, "display": {"output": "1080p120"},
+                               "sources": [{"name": "SNES", "input": "HD15/RGBS"}]})
+        from tinklebud import firmware as fw
+        latest = fw.Release("1.99.29", "2026-12-12", "u", None)
+        with mock.patch.object(fw, "releases", return_value=[latest]):
+            text = drive([
+                "1",    # which card
+                "",     # default is now "Manage profiles and buttons"
+                "6",    # jobs: update firmware
+                "",     # jobs: done
+                "n",    # don't eject
+            ], [self.root])
+        self.assertIn("1. Manage profiles and buttons", text)
+        self.assertIn("that's the newest release", text)
 
 
 if __name__ == "__main__":
