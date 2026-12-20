@@ -81,11 +81,23 @@ def pick_card(ui: UI, candidates=None, want: str | None = None):
     found = card.find_cards(candidates)
     if want:
         found = [(p, k) for p, k in found if k == want]
-    loose = card.unmounted_cards() if candidates is None else []
+    parts = card.removable_partitions() if candidates is None else []
+    by_mount = {Path(m): d for d in parts for m in d["mounts"]}
+    loose = [d for d in parts if not d["mounts"]]
     ui.heading("Choose the SD card")
-    labels = [(str(p), "RetroTINK card" if k == "retrotink" else "empty card") for p, k in found]
-    labels += [(f"{c['device']} {c['label']} ({c['size']})".replace("  ", " "),
-                "inserted but not mounted: I'll mount it") for c in loose]
+    labels = []
+    for p, k in found:
+        info = by_mount.get(Path(p))
+        if k == "retrotink":
+            model, version, _ = devices.detect(p)
+            what = f"RetroTINK {model.name.replace('RetroTINK ', '') if model else ''} card".replace("  ", " ")
+            what += f", firmware {version}" if version else ""
+        else:
+            what = "empty card"
+        where = f"{info['device']}, mounted at {p}" if info else str(p)
+        labels.append((card.card_title(info) if info else str(p), f"{what} · {where}"))
+    labels += [(card.card_title(c), f"inserted, not mounted yet: I'll mount it · {c['device']}")
+               for c in loose]
     labels.append(("Type a folder path", "e.g. where your card is mounted"))
     if not found and not loose:
         ui.note("No card found. Is it inserted? You can also type where it's mounted.")

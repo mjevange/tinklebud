@@ -48,7 +48,22 @@ class CardTests(unittest.TestCase):
                  {"name": "sdb1", "path": "/dev/sdb1", "size": "32G", "fstype": "vfat",
                   "rm": True, "hotplug": True, "mountpoints": ["/run/media/me/X"]}]}]})
         self.assertEqual(card.unmounted_cards(sample),
-                         [{"device": "/dev/sda1", "size": "958.9M", "label": "TINK"}])
+                         [{"device": "/dev/sda1", "size": "958.9M", "label": "TINK", "reader": ""}])
+
+    def test_card_title_and_reader(self):
+        import json
+        sample = json.dumps({"blockdevices": [
+            {"name": "sda", "path": "/dev/sda", "size": "959M", "model": "SDDR-113", "vendor": "SanDisk ",
+             "rm": True, "hotplug": True, "fstype": None, "mountpoints": [], "children": [
+                 {"name": "sda1", "path": "/dev/sda1", "size": "958.9M", "fstype": "vfat", "label": None,
+                  "model": None, "vendor": None, "rm": True, "hotplug": True,
+                  "mountpoints": ["/run/media/me/C678-943E"]}]}]})
+        info = card.removable_partitions(sample)[0]
+        self.assertEqual(info["reader"], "SanDisk SDDR-113")
+        self.assertEqual(info["mounts"], ["/run/media/me/C678-943E"])
+        self.assertEqual(card.card_title(info), "SD card · 959 MB · SanDisk SDDR-113")
+        self.assertEqual(card.unmounted_cards(sample), [])
+        self.assertEqual(card.nice_size("29.7G"), "29.7 GB")
 
     def test_mount_parses_udisksctl(self):
         from unittest import mock

@@ -84,30 +84,58 @@ def _run(cmd: list) -> str | None:
         return None
 
 
-def unmounted_cards(lsblk_json: str | None = None) -> list:
-    """Removable FAT/exFAT partitions that are inserted but not mounted (Linux, via lsblk).
+def removable_partitions(lsblk_json: str | None = None) -> list:
+    """Removable FAT/exFAT partitions (Linux, via lsblk), mounted or not.
 
-    [{'device': '/dev/sda1', 'size': '958.9M', 'label': 'SDCARD'}]
+    [{'device': '/dev/sda1', 'size': '958.9M', 'label': '', 'reader': 'SanDisk SDDR-113',
+      'mounts': ['/run/media/me/C678-943E']}]
     """
     import json
     raw = lsblk_json if lsblk_json is not None else _run(
-        ["lsblk", "-J", "-o", "NAME,PATH,SIZE,FSTYPE,LABEL,RM,HOTPLUG,MOUNTPOINTS"])
+        ["lsblk", "-J", "-o", "NAME,PATH,SIZE,FSTYPE,LABEL,MODEL,VENDOR,RM,HOTPLUG,MOUNTPOINTS"])
     if not raw:
         return []
     out = []
 
-    def walk(dev, removable):
+    def walk(dev, removable, reader):
         removable = removable or bool(dev.get("rm")) or bool(dev.get("hotplug"))
+        own = " ".join(x.strip() for x in (dev.get("vendor"), dev.get("model")) if x and x.strip())
+        reader = own or reader
         for child in dev.get("children") or []:
-            walk(child, removable)
-        mounts = [m for m in (dev.get("mountpoints") or []) if m]
-        if removable and not mounts and (dev.get("fstype") or "").lower() in ("vfat", "exfat"):
+            walk(child, removable, reader)
+        if removable and (dev.get("fstype") or "").lower() in ("vfat", "exfat"):
             out.append({"device": dev.get("path") or f"/dev/{dev['name']}",
-                        "size": dev.get("size") or "", "label": dev.get("label") or ""})
+                        "size": dev.get("size") or "", "label": dev.get("label") or "",
+                        "reader": reader, "mounts": [m for m in (dev.get("mountpoints") or []) if m]})
 
     for dev in json.loads(raw).get("blockdevices", []):
-        walk(dev, False)
+        walk(dev, False, "")
     return out
+
+
+def unmounted_cards(lsblk_json: str | None = None) -> list:
+    """Removable FAT/exFAT partitions that are inserted but not mounted."""
+    return [{k: v for k, v in d.items() if k != "mounts"}
+            for d in removable_partitions(lsblk_json) if not d["mounts"]]
+
+
+def nice_size(size: str) -> str:
+    """lsblk's '958.9M' / '29.7G' -> '959 MB' / '29.7 GB'."""
+    if size and size[-1] in "KMGT" and size[:-1].replace(".", "", 1).isdigit():
+        n = float(size[:-1])
+        num = f"{n:.0f}" if n >= 100 or n.is_integer() else f"{n:.1f}"
+        return f"{num} {size[-1]}B"
+    return size
+
+
+def card_title(info: dict | None) -> str:
+    """'SD card · 959 MB · SanDisk SDDR-113' for a partition from removable_partitions."""
+    if not info:
+        return "SD card"
+    parts = ["SD card" + (f" '{info['label']}'" if info.get("label") else ""), nice_size(info.get("size", ""))]
+    if info.get("reader"):
+        parts.append(info["reader"])
+    return " · ".join(p for p in parts if p)
 
 
 def mount(device: str) -> Path:
