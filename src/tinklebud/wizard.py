@@ -50,6 +50,9 @@ def run(ui: UI, candidates=None) -> None:
         if data and data.get("pending_output_test"):
             from . import outputtest
             outputtest.resume(ui, root, data)
+        if data and data.get("pending_fit_test"):
+            from . import fittest
+            fittest.resume(ui, root, data, _smap_for(data))
         has_setup = bool(data and data.get("sources"))
         options = {
             "manage": ("Manage profiles and buttons",
@@ -216,6 +219,7 @@ def load_pack(ui: UI, root: Path, first: int | None = None) -> None:
     packs.build(root, pack, SettingsMap.bundled(model), data, first_button=first, power_on=power,
                 say=ui.ok, include=include)
     ui.ok(f"{pack['name']} loaded: try the buttons at your TV")
+    ui.note("Picture spills past the screen or leaves bars? Use 'Fine-tune the fill' next time.")
 
 
 def ask_running_version(ui: UI) -> str | None:
@@ -404,12 +408,13 @@ def jobs(ui: UI, root: Path) -> None:
             ("Fit a profile pack to my setup", "copies with your input/output, same look"),
             ("Set a remote button or the power-on profile", ""),
             ("Load a profile pack onto my buttons", "ready-made favourites, e.g. the Matty Pack"),
+            ("Fine-tune the fill (crop)", "picture spills over or leaves bars? try a few crops"),
             ("Make a comparison round on spare buttons", "one setting, a few values, flip at the TV"),
             ("Test TV outputs", "find which output modes your TV accepts"),
             ("Update the firmware on this card", ""),
             ("Describe my RetroTINK, consoles and TV", "review or change what TINKleBUD knows"),
             ("Done", ""),
-        ], default=9)
+        ], default=10)
         if i == 0:
             cli.main(["check", str(root)])
         elif i == 1:
@@ -419,14 +424,16 @@ def jobs(ui: UI, root: Path) -> None:
         elif i == 3:
             load_pack(ui, root)
         elif i == 4:
-            comparison_round(ui, root)
+            fine_tune_fill(ui, root)
         elif i == 5:
+            comparison_round(ui, root)
+        elif i == 6:
             from . import outputtest
             data = su.load(root) or {}
             outputtest.start(ui, root, data, devices.get((data.get("tink") or {}).get("model") or devices.DEFAULT_MODEL))
-        elif i == 6:
-            update_firmware(ui, root)
         elif i == 7:
+            update_firmware(ui, root)
+        elif i == 8:
             cli.main(["setup", str(root)])
             if ui.yes_no("Change it?", default=False):
                 describe(ui, root)
@@ -439,6 +446,25 @@ def jobs(ui: UI, root: Path) -> None:
             else:
                 ui.note("Eject the card properly before taking it out.")
             return
+
+
+def _smap_for(data: dict) -> SettingsMap:
+    return SettingsMap.bundled(devices.get((data.get("tink") or {}).get("model") or devices.DEFAULT_MODEL))
+
+
+def fine_tune_fill(ui: UI, root: Path) -> None:
+    from . import fittest
+    from .profmap import ProfMap
+    data = su.load(root) or {}
+    pm_path = card.profmap_path(root)
+    pm = ProfMap.load(pm_path) if pm_path.exists() else ProfMap()
+    start = pm.get(12) or pm.get(0)
+    if start and (root / card.PROFILE_DIR / start).is_file() and \
+            ui.yes_no(f"Fine-tune {start}? (the profile your RetroTINK starts with)"):
+        base = root / card.PROFILE_DIR / start
+    else:
+        base = _profile_path(ui, root, "Profile to fine-tune")
+    fittest.start(ui, root, data, _smap_for(data), base)
 
 
 def _profile_path(ui: UI, root: Path, question: str, want_dir: bool = False) -> Path:
