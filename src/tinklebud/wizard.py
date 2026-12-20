@@ -218,7 +218,8 @@ def setup_flow(ui: UI, root: Path, auto: bool, model=None) -> dict:
 
     ui.heading("Your TV")
     disp = data.get("display") or {}
-    disp["name"] = ui.text("TV name (optional)", default=disp.get("name") or "", required=False)
+    disp["name"] = ui.text("Name this display (optional; handy if you have more than one TV or monitor)",
+                           default=disp.get("name") or "", required=False)
     smap = SettingsMap.bundled(model)
     outputs = [v for v, _ in smap.get("hdmi-output.output-resolution").codec.values
                if v not in model.no_outputs and not v.startswith("Custom")]
@@ -234,7 +235,10 @@ def setup_flow(ui: UI, root: Path, auto: bool, model=None) -> dict:
     data["display"] = disp
     path = su.save(root, data)
     ui.ok(f"setup saved ({path.name})")
-    if ui.yes_no("Test other outputs on your TV? (puts test profiles on spare buttons)", default=False):
+    ui.say("Not sure which other output modes your TV accepts? TINKleBUD can add one test profile")
+    ui.say("per mode to your spare remote buttons; you try them at the TV, and it puts your")
+    ui.say("buttons back afterwards.")
+    if ui.yes_no("Add the output test buttons?", default=False):
         from . import outputtest
         outputtest.start(ui, root, data, model)
     return data

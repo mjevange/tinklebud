@@ -49,18 +49,18 @@
 <text x="18" y="981" fill="#e6e6ea" xml:space="preserve">Add another console? [y/N]: </text>
 <text x="18" y="1003" fill="#e6e6ea" xml:space="preserve"></text>
 <text x="18" y="1025" fill="#5fd7ff" xml:space="preserve">== Your TV ==</text>
-<text x="18" y="1047" fill="#e6e6ea" xml:space="preserve">TV name (optional): LG C8</text>
+<text x="18" y="1047" fill="#e6e6ea" xml:space="preserve">Name this display (optional; handy if you have more than one TV or monitor): LG C8</text>
 <text x="18" y="1069" fill="#e6e6ea" xml:space="preserve">Your saved profiles output 1080p120. Use that? [Y/n]: </text>
 <text x="18" y="1091" fill="#e6e6ea" xml:space="preserve">Does your TV do HDR? [Y/n]: </text>
 <text x="18" y="1113" fill="#87d787" xml:space="preserve">  ✓ setup saved (tinklebud.json)</text>
-<text x="18" y="1135" fill="#e6e6ea" xml:space="preserve">Test other outputs on your TV? (puts test profiles on spare buttons) [y/N]: </text>
-<text x="18" y="1157" fill="#e6e6ea" xml:space="preserve"></text>
-<text x="18" y="1179" fill="#e6e6ea" xml:space="preserve">What next?</text>
-<text x="18" y="1201" fill="#e6e6ea" xml:space="preserve">   1. Check my buttons</text>
-<text x="18" y="1223" fill="#e6e6ea" xml:space="preserve">       find profiles that won&#x27;t work with your setup</text>
-<text x="18" y="1245" fill="#e6e6ea" xml:space="preserve">   2. Fit a profile pack to my setup</text>
-<text x="18" y="1267" fill="#e6e6ea" xml:space="preserve">       copies with your input/output, same look</text>
-<text x="18" y="1289" fill="#e6e6ea" xml:space="preserve">   3. Set a remote button or the power-on profile</text>
-<text x="18" y="1311" fill="#e6e6ea" xml:space="preserve">   4. Make a comparison round on spare buttons</text>
+<text x="18" y="1135" fill="#e6e6ea" xml:space="preserve">Not sure which other output modes your TV accepts? TINKleBUD can add one test profile</text>
+<text x="18" y="1157" fill="#e6e6ea" xml:space="preserve">per mode to your spare remote buttons; you try them at the TV, and it puts your</text>
+<text x="18" y="1179" fill="#e6e6ea" xml:space="preserve">buttons back afterwards.</text>
+<text x="18" y="1201" fill="#e6e6ea" xml:space="preserve">Add the output test buttons? [y/N]: </text>
+<text x="18" y="1223" fill="#e6e6ea" xml:space="preserve"></text>
+<text x="18" y="1245" fill="#e6e6ea" xml:space="preserve">What next?</text>
+<text x="18" y="1267" fill="#e6e6ea" xml:space="preserve">   1. Check my buttons</text>
+<text x="18" y="1289" fill="#e6e6ea" xml:space="preserve">       find profiles that won&#x27;t work with your setup</text>
+<text x="18" y="1311" fill="#e6e6ea" xml:space="preserve">   2. Fit a profile pack to my setup</text>
 </g>
 </svg>
